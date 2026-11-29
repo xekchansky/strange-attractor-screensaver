@@ -10,8 +10,8 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `rust-port`
-- Last completed iteration: **I15 — Moore–Spiegel still** (2026-11-20)
-- Last completed change: **I15 — Moore–Spiegel still** (2026-11-20)
+- Last completed iteration: **I16 — social preview card** (2026-11-29)
+- Last completed change: **I16 — social preview card** (2026-11-29)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -179,6 +179,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I13 — documentation media refresh (done; 2026-11-20)
 - [x] I14 — ribbon depth buffer (done; 2026-11-20)
 - [x] I15 — Moore–Spiegel still (done; 2026-11-20)
+- [x] I16 — social preview card (done; 2026-11-29)
 
 ## Swift oracle
 
@@ -1021,9 +1022,19 @@ plain `git checkout` of the tag is enough.
   rewrite so the reference images survive. Commits that only touched
   `docs/images` (`docs: add a social preview card`) were dropped as empty, and
   the SHAs quoted in older status entries were re-pointed to their new commits.
-- **I13 deferred**: the social preview card — build the seed-21 Aizawa variant
-  and compare it with the current Swift-era card (`docs/images/social-preview.png`)
-  before replacing it.
+- **I16 social preview card**: the I13 deferred candidate is now the card —
+  the seed-21 Aizawa instance at azimuth 315 and elevation 36, captured by the
+  Rust CLI at 1280x640 from a 2x frame so the type stays crisp. The figure is
+  cropped at zoom 1.62 and shifted left behind the title block. That block sits
+  on solid black — nothing shows through the type — and the fade starts only
+  after the last letter of "Strange", so the figure eases out from under the
+  heading. The title is composed, not the runtime overlay:
+  the kicker now reads "CROSS-PLATFORM SCREEN SAVER" (the Swift card said
+  "MACOS SCREEN SAVER"), and the tagline dropped "Twelve" so the catalog can
+  grow. Type metrics were copied from the Swift card by pixel measurement:
+  kicker 20 pt with 2.45 tracking in #B8B8B8, headlines 77 pt with 2.6 tracking
+  in white on baselines 272 and 355, a 136x4 rainbow rule at y 390, tagline
+  22.5 pt in #C7C7C7. The GitHub repository setting is updated by hand.
 - **I14 ribbon depth buffer**: the README hero showed far loops of the trail
   painted over near ones. Root cause: the render pass carried no depth
   attachment (`depth_stencil: None`), so overlapping passes were resolved by
