@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build the Rust player as the shared library the wallpaper loads.
 #
-# Requires `cargo-ndk` and the Android NDK, both installed in CI (the
-# `ANDROID_NDK_HOME` or `ANDROID_HOME` environment variable points at the SDK).
+# Requires `cargo-ndk` and the Android NDK. `ANDROID_NDK_HOME` points at the
+# NDK directory (CI derives it from `ANDROID_HOME/ndk/<version>`).
 # The libraries land in `app/src/main/jniLibs/`, which Gradle packages into the
 # APK and Git ignores.
 #

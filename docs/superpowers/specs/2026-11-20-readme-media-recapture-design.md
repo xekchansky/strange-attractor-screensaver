@@ -47,8 +47,8 @@ impossible, retune that attractor on its own.
 - **C. adaptive framing from the projected extent.** Always tight and unclipped,
   but it is a new composition, not a restoration.
 
-The camera fix is committed in this branch (`2c2b638`) as the parity fix
-described above.
+The camera fix is committed on `main` (`2c2b638`) as the parity fix described
+above.
 
 ## Goals
 
@@ -93,12 +93,13 @@ The pre-flight probe this spec's first draft relied on was wrong about which
 axis SceneKit measures its field of view along. Measuring the committed captures
 against the `swift-oracle` stills showed the horizontal-60 renders are exactly
 1.333x larger (`tan 30° / tan 23.4°`), so the vertical-60 camera fix is the Swift
-parity behaviour, not a new composition: it was committed in this branch
+parity behaviour, not a new composition: it was committed on `main`
 (`2c2b638`) instead of being parked, and the Findings, Approaches and Non-goals
 sections above are amended accordingly.
 
 Two further deviations from the first draft: the delivery is a sequence of
-commits on `fix/camera-framing` rather than one atomic commit, and Aizawa and
+commits on `main` (merged from `fix/camera-framing`) rather than one atomic
+commit, and Aizawa and
 Halvorsen are retuned to the seed-picked random instances 28 and 50 (azimuths
 315° and 185°) instead of the canonical parameters, because the Swift-era stills
 for those two used unpinned random draws.

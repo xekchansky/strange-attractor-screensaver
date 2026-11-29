@@ -25,9 +25,8 @@ impl Mat4 {
     /// local `-z`, with clip-space depth in `[0, 1]` (the wgpu convention).
     ///
     /// `field_of_view_y` is the full vertical field of view in radians. The
-    /// Swift host uses SceneKit's default 60-degree field of view, measured
-    /// along the larger view dimension (horizontal for a landscape window);
-    /// the caller converts it to a vertical angle before calling this.
+    /// Swift oracle's 60-degree framing is vertical (measured against the
+    /// archived stills in I13), so the caller passes that angle directly.
     ///
     /// Degenerate parameters (a non-positive or non-finite field of view,
     /// aspect ratio, near or far plane, or `near >= far`) would produce a

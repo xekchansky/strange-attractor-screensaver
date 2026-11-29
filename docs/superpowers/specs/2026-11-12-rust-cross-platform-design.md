@@ -1,7 +1,7 @@
 # Cross-platform Strange Attractor Screensaver — Design
 
-- **Status:** draft, awaiting owner approval
-- **Branch:** `rust-port`
+- **Status:** implemented (I0–I17); kept as the design record
+- **Branch:** `main` (the port landed there in I12; `rust-port` is historical)
 - **Date:** 2026-11-12
 - **Owner:** repository author
 
@@ -56,7 +56,7 @@ overlay. Today that lives in Swift + SceneKit and only runs on macOS.
 | D2 | Render with **wgpu** (Metal / D3D12 / Vulkan / GLES backends) | One pipeline and one shader language (WGSL) across desktop and Android; headless rendering makes the renderer testable in CI. |
 | D3 | **One player library** shared by all shells; shells stay thin | Prevents the drift that two renderers would guarantee. |
 | D4 | **macOS migrates to the Rust engine**; Swift is reduced to an AppKit view + `CAMetalLayer` host, and to a test oracle during migration | Keeps the `.saver` plugin shape (Cocoa view) while removing the duplicated engine. |
-| D5 | Work happens on the **`rust-port`** branch; `main` stays shippable | The Swift saver keeps working until the Rust host is manually validated. |
+| D5 | Work happened on the **`rust-port`** branch while `main` stayed shippable (historical: the port landed on `main` in I12) | The Swift saver kept working until the Rust host was manually validated. |
 | D6 | The catalog stays at `Core/Sources/AttractorCore/Resources/attractors.json` during migration, read by Rust with `include_str!` | Single source of truth until the Swift package is retired; moved to `data/attractors.json` in I12 (done). |
 | D7 | Web demo is a static site on **GitHub Pages**, built from the same Rust engine via WebAssembly | Cheapest honest "try it now" path; no server. |
 | D8 | Text overlay is rendered by the engine (native) and as a DOM overlay in the browser | Avoids four native text stacks; DOM text is accessible and crisp on the web. |
@@ -84,9 +84,9 @@ rust/
   STATUS.md           iteration checklist + current state
 data/                 canonical attractors.json (every platform)
 web/                  static demo site
-shells/macos/         Swift AppKit view hosting the player (existing Host/)
-shells/linux/         xscreensaver hack + fullscreen runner + .desktop
-shells/android/       Kotlin WallpaperService + JNI bridge
+Host/                 Swift AppKit view hosting the player (the classic .saver)
+rust/shells/linux/    xscreensaver hack + fullscreen runner + .desktop
+rust/shells/android/  Kotlin WallpaperService + JNI bridge
 ```
 
 Dependency direction: `core` ← `view` ← `gpu` ← `player` ← shells.
@@ -701,7 +701,7 @@ attractor's picture changes when the catalog's ranges change.
 
 ## 8. Protocol for a fresh session
 
-1. `git checkout rust-port` and read `rust/STATUS.md`.
+1. `git checkout main` and read `rust/STATUS.md`.
 2. Read the unchecked iteration in this document (or its successor).
 3. Re-run the previous iteration's verification command to confirm the
    baseline before changing anything.
@@ -722,3 +722,5 @@ attractor's picture changes when the catalog's ranges change.
   follow-ups.
 - Android minSdk and F-Droid: decided in I11 (minSdk 26) and I12 (a
   debug-signed APK, no F-Droid packaging yet).
+- Iterations after I12 (I13–I17) are recorded in `rust/STATUS.md`; the media
+  work also has its own spec and plan under `docs/superpowers/`.

@@ -58,12 +58,11 @@ impl CameraController {
     /// Field of view in radians, always measured along the vertical frame
     /// axis.
     ///
-    /// SceneKit measured its default 60-degree field of view along the larger
-    /// frame dimension, which shrank the vertical angle by the aspect ratio on
-    /// landscape frames. With the framing distance tied to the bounding radius
-    /// that cropped the top and bottom of the attractor — visibly so in the
-    /// README captures (4:3) and the browser demo (16:9). Keeping the vertical
-    /// angle fixed frames the same sphere regardless of the window shape.
+    /// This reproduces the Swift oracle's framing: the stills at tag
+    /// `swift-oracle` match vertical-60 renders, while horizontal-60 renders
+    /// are exactly 1.333x larger (`tan 30 / tan 23.4`, measured on the 4:3
+    /// captures in I13). Keeping the vertical angle fixed frames the same
+    /// sphere regardless of the window shape.
     pub const FIELD_OF_VIEW: f64 = PI / 3.0;
     /// Distance used until the first framing scan completes.
     const INITIAL_DISTANCE: f64 = 8.0;

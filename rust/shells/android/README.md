@@ -38,8 +38,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 Without a built library the APK still assembles but the wallpaper fails at
 `System.loadLibrary`; CI always builds the libraries first.
 
-The debug APK is unsigned for release. Signing, versioning and Play/F-Droid
-packaging belong to I12.
+The published APK is signed with the debug key: release signing needs a
+keystore that cannot live in the repository. Play/F-Droid packaging remains a
+release-time follow-up (design I12).
 
 ## Settings
 

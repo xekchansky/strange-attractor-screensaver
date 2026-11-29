@@ -9,9 +9,9 @@ file, and commit atomically.
 
 ## Current state
 
-- Branch: `rust-port`
-- Last completed iteration: **I16 — social preview card** (2026-11-29)
-- Last completed change: **I16 — social preview card** (2026-11-29)
+- Branch: `main`
+- Last completed iteration: **I17 — post-port review pass** (2026-11-30)
+- Last completed change: **I17 — post-port review pass** (2026-11-30)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -138,7 +138,8 @@ it into the universal `.saver` on every push. To regenerate a golden fixture,
 check the tag out into a worktree (the recipe is in each fixture README).
 
 The release workflow publishes on a `v*` tag push; `v2.0.0` was released that
-way. A manual dispatch reruns the build for the current ref without publishing:
+way. A manual dispatch builds the current ref and uploads the artifacts as a
+workflow artifact; it never publishes, even when the dispatch names a tag:
 
 ```bash
 # Manual dispatch from the Actions tab, or:
@@ -184,6 +185,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I14 — ribbon depth buffer (done; 2026-11-20)
 - [x] I15 — Moore–Spiegel still (done; 2026-11-20)
 - [x] I16 — social preview card (done; 2026-11-29)
+- [x] I17 — post-port review pass (done; 2026-11-30)
 
 ## Swift oracle
 
@@ -1065,3 +1067,34 @@ plain `git checkout` of the tag is enough.
   the still uses colour speed 0.4, which lands the offset at 0.60 after the
   90-tick settle. `crates/attractor-cli/tests/color_speed.rs` pins the flag
   through `prepare` so the same silent no-op cannot come back unnoticed.
+- **I17 post-port review (2026-11-30)**: a full read-only pass over the
+  architecture, the last four iterations and the documentation, followed by
+  `code-review high` over the media-plan commit. The crate boundaries still
+  hold (`attractor-core` has no platform or GPU code, `attractor-view` is
+  GPU-free), the catalog/formula/RK4/ring-buffer/fixture rules are intact, and
+  no dead code or unused files were found. The workspace gate is green
+  (`cargo fmt --check`, workspace clippy, 374 tests in 60 suites) and the four
+  cross-clippy targets compile; the GPU-backed tests skip with a printed
+  reason in the sandboxed session and need the reviewer's GUI session.
+  - Fixed: `FrameRenderer` no longer replays the previous frame's glyphs when
+    a frame hides the overlay. `text_prepared` gates the draw, and
+    `crates/attractor-gpu/tests/text.rs` pins it with
+    `hiding_the_overlay_after_showing_it_removes_the_text` (a pixel test, so
+    it executes only with an adapter). The release workflow publishes only on
+    a tag push, so a manual dispatch is a dry run even for a tag ref, as this
+    file states.
+  - Corrected documentation: the working branch is `main` (`rust-port` is
+    historical); the FOV comments state the measured vertical-60 Swift parity
+    instead of the falsified horizontal reading; the media plan uses reachable
+    commands (reference stills from `docs/reference/swift-oracle`, a
+    `blackframe` threshold that matches the Y=16 background, and the actual
+    delivery as a sequence of commits); the README Linux recipe, Android
+    README, capture script, platform comments and the capture/domain memories
+    now match the tree.
+  - Deferred: consolidating the duplicated per-surface `Display` and
+    `time_seed` helpers into `attractor-shell` (four crates); turning a
+    `PlayerError::Integration` into a health-style restart in the live shells
+    (the current catalog cannot produce one); lazy `TextOverlay` construction
+    when the overlay is off. The I9/I10/I11 minor findings stay open as
+    recorded, and the multi-display, Windows and Android manual passes plus
+    the GPU perceptual diff remain with the reviewer.

@@ -1,6 +1,6 @@
 # README media recapture Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Recapture the README stills and the hero GIF without the formula overlay, in the Swift-era framing, into a local preview folder that is reviewed before anything lands in `docs/images`.
 
@@ -18,10 +18,10 @@
 ## Global Constraints
 
 - Keep logic in `attractor-core`; `PlayerOptions` lives in `attractor-player` and the CLI flag in `attractor-cli`.
-- `attractor-view` stays GPU-free and deterministic. The camera FOV fix on `fix/camera-framing` is **not** part of this work; it is stashed for the capture and restored afterwards, uncommitted.
+- `attractor-view` stays GPU-free and deterministic. The camera FOV fix from `fix/camera-framing` was promoted into this work and is committed (`2c2b638`); the capture runs with the Swift-parity vertical projection (see the Revision note).
 - Every public symbol gets a unit test; `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` must be green in `rust/`.
 - Nothing in `docs/images`, `README.md` or `README.ru.md` changes until the human partner approves a preview.
-- Comments and identifiers in English. One atomic commit at the end, no push.
+- Comments and identifiers in English. No push (the delivery landed as a sequence of commits; see Task 6 Step 5 and the spec's Revision).
 - Capture needs a real GPU and a GUI session; it cannot run in the agent's sandbox.
 
 ## Review Focus
@@ -247,15 +247,14 @@ git commit -m "docs(capture): record the README media without the overlay"
 Run: `cd rust && cargo build --release -p attractor-cli`
 Expected: `rust/target/release/attractor-cli` is fresh.
 
-- [x] **Step 2: Park the camera FOV fix for the duration of the capture**
+- [x] **Step 2: Keep the camera FOV fix in place**
 
-Run: `git stash push -m "camera fov fix" -- rust/crates/attractor-view/src/camera.rs rust/crates/attractor-view/tests/camera.rs`
-Expected: `git status --short` no longer lists those two files. Record the stash name.
+The fix was promoted into this iteration and committed (`2c2b638`), so nothing is stashed; the capture runs with the Swift-parity vertical projection.
 
-- [x] **Step 3: Rebuild after the stash**
+- [x] **Step 3: Confirm the fix is in the build**
 
-Run: `cd rust && cargo build --release -p attractor-cli`
-Expected: a rebuild picked up the Swift-era projection.
+Run: `git merge-base --is-ancestor 2c2b638 HEAD`
+Expected: exit 0; the release CLI built in Step 1 carries the vertical projection.
 
 - [x] **Step 4: Ask the human partner to run the capture**
 
@@ -294,9 +293,7 @@ Expected: 12 and 2400.
 
 ```bash
 mkdir -p docs/previews/v1/swift
-for f in $(git ls-tree --name-only swift-oracle docs/images/ | grep 'attractor-.*\.png$'); do
-  git show "swift-oracle:$f" > "docs/previews/v1/swift/$(basename "$f")"
-done
+cp docs/reference/swift-oracle/attractor-*-simulation.png docs/previews/v1/swift/
 ```
 
 Expected: twelve PNGs in `docs/previews/v1/swift`.
@@ -325,7 +322,7 @@ For each PNG compute the black-pixel percentage of a 3-pixel border strip on eve
 for f in docs/previews/v1/screenshots/*.png; do
   printf '%s' "$(basename "$f")"
   for crop in "iw:3:0:0" "iw:3:0:ih-3" "3:ih:0:0" "3:ih:iw-3:0"; do
-    p=$(ffmpeg -v error -i "$f" -vf "crop=$crop,blackframe=amount=0:threshold=8" -f null - 2>&1 \
+    p=$(ffmpeg -v info -i "$f" -vf "crop=$crop,blackframe=amount=0:threshold=32" -f null - 2>&1 \
         | sed -n 's/.*pblack:\([0-9]*\).*/\1/p' | head -1)
     printf ' %s' "${p:-?}"
   done
@@ -333,7 +330,10 @@ for f in docs/previews/v1/screenshots/*.png; do
 done
 ```
 
-Expected: `100` on all four edges for the eleven matching stills; Aizawa shows at least one edge below `100`, which is the objective clipping flag.
+Expected: `100` on all four edges for every still. The committed stills have a
+video-black background (Y = 16), so `threshold=32` is the setting that counts
+it as black; `threshold=8` reports `0` and `-v error` hides the `pblack` line
+altogether. Aizawa is no longer clipped after the vertical-60 fix.
 
 - [x] **Step 4: Write the comparison sheet**
 
@@ -390,18 +390,16 @@ Expected: all green (GPU tests may print skips).
 
 - [x] **Step 5: Commit**
 
-```bash
-git add docs/images .serena/memories/documentation_captures.md rust/STATUS.md
-git commit -m "docs(readme): recapture the media without the overlay"
-```
-
-No push.
+The delivery landed as a sequence of commits rather than one atomic commit
+(the spec's Revision records the deviation): the notes in `96b8e22`, the
+stills in `7f0a0c3`, and the depth-fix re-captures in `9a08296`, `c3c292e`
+and `d64dba3`. No push.
 
 ---
 
 ## Final check
 
-- [x] `git status --short` shows only the camera FOV fix as uncommitted (parked, unchanged).
+- [x] The camera FOV fix is committed (`2c2b638`) and the working tree is clean.
 - [x] Every still has `100` on all four border strips.
 - [x] The screensaver still shows the overlay (`show_overlay` defaults to `true`).
 - [x] `docs/previews/` is ignored and absent from the commit.

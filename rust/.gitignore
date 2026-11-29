@@ -1,4 +1,4 @@
 /target
 
-# Local toolchain used by the spike (rustup homes, see spike/README.md).
+# Local rustup and cargo homes used by the sandboxed build (see STATUS.md).
 /.toolchain

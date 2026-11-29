@@ -149,6 +149,7 @@ echo "=== Aizawa frames for the hero GIF ==="
 # play back as 48 s at the GIF's 50 fps. The azimuth is pinned at 185 degrees:
 # the hero needs a fixed angle so the loop starts from the chosen side, and the
 # previous seeded-random angle read as a wire frame from the start.
+hero_recorded=0
 for attempt in 1 2 3 4 5; do
   if "$BIN" --attractor aizawa --seed "$SEED" \
       -p a=0.95 -p b=0.7 -p c=0.6 -p d=3.5 -p e=0.25 -p f=0.1 \
@@ -156,10 +157,15 @@ for attempt in 1 2 3 4 5; do
       --cam-azimuth 185 --cam-elevation 36 \
       --cam-speed 0.04 --trail-color-speed 0.05 --capture-scale 1 --no-overlay \
       --record "$OUT/aizawa-frames" --record-seconds 40 --frame-stride 1; then
+    hero_recorded=1
     break
   fi
   echo "    record attempt $attempt failed, retrying"
 done
+if [[ $hero_recorded -ne 1 ]]; then
+  echo "    giving up on the hero recording" >&2
+  exit 1
+fi
 fi
 
 echo "=== Done ==="

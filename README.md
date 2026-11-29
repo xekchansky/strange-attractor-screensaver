@@ -245,7 +245,8 @@ Copy-Item rust\target\release\attractor-windows-saver.exe StrangeAttractor.scr
 ```bash
 cd rust
 cargo build --release -p attractor-linux-saver -p attractor-cli
-./scripts/package_linux.sh              # from the repository root
+cd ..
+./scripts/package_linux.sh
 ```
 
 See [`rust/shells/linux/README.md`](rust/shells/linux/README.md) for

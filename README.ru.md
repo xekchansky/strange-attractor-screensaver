@@ -246,7 +246,8 @@ Copy-Item rust\target\release\attractor-windows-saver.exe StrangeAttractor.scr
 ```bash
 cd rust
 cargo build --release -p attractor-linux-saver -p attractor-cli
-./scripts/package_linux.sh              # из корня репозитория
+cd ..
+./scripts/package_linux.sh
 ```
 
 Подробности про xscreensaver, `swayidle`/`hypridle` и настройки —

@@ -222,8 +222,9 @@ pub unsafe extern "C" fn attractor_player_render(
 ///
 /// On macOS `layer` is a `CAMetalLayer *` owned by the host view; the layer
 /// must outlive the player. Once attached, [`attractor_player_draw`] presents
-/// frames instead of reading them back. Other platforms have no constructor
-/// yet, so they report [`ATTRACTOR_PLAYER_ERROR`].
+/// frames instead of reading them back. The Windows, Linux and Android shells
+/// build their own surfaces inside their crates, so this C entry point is
+/// Apple-only and reports [`ATTRACTOR_PLAYER_ERROR`] elsewhere.
 ///
 /// # Safety
 ///
