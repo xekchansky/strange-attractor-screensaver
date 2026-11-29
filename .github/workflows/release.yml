@@ -190,7 +190,7 @@ jobs:
       # tag name already exists"), so the assets are replaced instead. The
       # notes are left alone: they describe the tag, not the rebuild.
       - name: Publish the release
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

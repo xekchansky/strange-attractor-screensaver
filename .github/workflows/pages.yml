@@ -1,9 +1,9 @@
 name: Pages
 
 on:
-  # The demo publishes from the shippable branch. Until `rust-port` merges,
-  # Pages is not enabled and a deploy would only turn every push red; a manual
-  # dispatch can publish it earlier once the repository setting is switched on.
+  # The demo publishes from the shippable branch (`main`); a manual dispatch
+  # can publish an earlier build. The repository Pages source is set to
+  # "GitHub Actions" (done on 2026-11-13).
   push:
     branches: [main]
     paths:
