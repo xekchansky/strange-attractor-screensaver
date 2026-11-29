@@ -137,12 +137,16 @@ tested any more. `Host/` is the only Swift code, and the `macos` CI job builds
 it into the universal `.saver` on every push. To regenerate a golden fixture,
 check the tag out into a worktree (the recipe is in each fixture README).
 
-The release workflow is a dry run until a `v*` tag is pushed:
+The release workflow publishes on a `v*` tag push; `v2.0.0` was released that
+way. A manual dispatch reruns the build for the current ref without publishing:
 
 ```bash
 # Manual dispatch from the Actions tab, or:
 gh workflow run release.yml --ref main
 ```
+
+The publish step is idempotent: when a release for the tag already exists it
+re-uploads the assets with `--clobber` instead of failing on the duplicate.
 
 The pipeline tests build through wgpu's `noop` backend, so they run without a
 GPU; the adapter-backed render tests (`headless_frame_is_not_blank`, the
@@ -988,13 +992,14 @@ plain `git checkout` of the tag is enough.
   `android`. The macOS job is the first CI build of the bundle after the Swift
   tree was removed, so it also proves the FFI link path and the pre-build
   Rust script survive the cleanup.
-- **I12 deferred**: the release dry run, the clean-VM install checklist per OS
-  and the real browser check remain manual; the release workflow publishes a
-  `v*` tag but no tag has been pushed yet, and `workflow_dispatch` only
-  appears once the workflow is on the default branch. A follow-up release
-  needs the Android keystore before store distribution. The GitHub topics are
-  repository metadata, applied by hand (`gh repo edit --add-topic …`) and not
-  reproducible from the tree; the agent sandbox cannot read `~/.config/gh`, so
+- **I12 deferred**: the clean-VM install checklist per OS and the real browser
+  check remain manual. The release itself has run: `v2.0.0` was published by
+  pushing the tag, which surfaced the duplicate-release failure on a re-tag;
+  the publish step now re-uploads with `--clobber` when the release exists. A
+  follow-up release needs the Android keystore before store distribution. The
+  GitHub topics are repository metadata, applied by hand
+  (`gh repo edit --add-topic …`) and not reproducible from the tree; the agent
+  sandbox cannot read `~/.config/gh`, so
   that step was not run from here.
 - **I13 rulings**: the README captures pass `--no-overlay` — the Swift snapshot
   rendered offscreen and never included the AppKit label, so the burned-in

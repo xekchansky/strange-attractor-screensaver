@@ -1,6 +1,6 @@
 # README media recapture Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Recapture the README stills and the hero GIF without the formula overlay, in the Swift-era framing, into a local preview folder that is reviewed before anything lands in `docs/images`.
 
@@ -9,6 +9,11 @@
 **Tech Stack:** Rust (edition 2024), wgpu/glyphon via `attractor-gpu`, zsh, ffmpeg/sips for the GIF and the border check.
 
 **Spec:** `docs/superpowers/specs/2026-11-20-readme-media-recapture-design.md`
+
+> **Status:** executed on 2026-11-20. The checkboxes were marked retroactively
+> on 2026-11-29 after re-checking the artefacts: `show_overlay` and its default,
+> the `--no-overlay` flag in the CLI and both READMEs, `docs/previews/` ignored,
+> the GPU overlay test, and border YMAX=16 on all twelve committed stills.
 
 ## Global Constraints
 
@@ -40,7 +45,7 @@
 - Consumes: nothing new.
 - Produces: `PlayerOptions { pub show_overlay: bool }`, default `true`. `Player::render` and `Player::render_to_surface` pass `None` instead of `Some(&overlay)` when the flag is false.
 
-- [ ] **Step 1: Write the failing unit test**
+- [x] **Step 1: Write the failing unit test**
 
 In the `mod tests` at the bottom of `rust/crates/attractor-player/src/player.rs`, extend `default_options_match_the_capture_surface`:
 
@@ -48,12 +53,12 @@ In the `mod tests` at the bottom of `rust/crates/attractor-player/src/player.rs`
 assert!(options.show_overlay, "the screensaver shows the overlay by default");
 ```
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 Run: `cd rust && cargo test -p attractor-player --lib default_options_match_the_capture_surface`
 Expected: FAIL — no field `show_overlay`.
 
-- [ ] **Step 3: Add the field and thread it through the render paths**
+- [x] **Step 3: Add the field and thread it through the render paths**
 
 In `rust/crates/attractor-player/src/player.rs`:
 
@@ -73,11 +78,11 @@ renderer.render(context, self.builder.geometry(), &view_projection, overlay)?;
 
 (`render_to_view` takes `Option<&str>` in both places.)
 
-- [ ] **Step 4: Update the wasm literal**
+- [x] **Step 4: Update the wasm literal**
 
 `rust/crates/attractor-wasm/src/web.rs:63` builds `PlayerOptions` without `..Default`; add `show_overlay: false,` next to the `overlay_scale` comment (the browser draws its overlay as DOM text; the wasm build also compiles `attractor-gpu` without the `text` feature, so this stays correct if that ever changes). Leave every other constructor as it is: they all use `..PlayerOptions::default()`.
 
-- [ ] **Step 5: Add the GPU-gated pixel test**
+- [x] **Step 5: Add the GPU-gated pixel test**
 
 In `rust/crates/attractor-player/tests/player.rs`, next to `a_rendered_frame_is_not_blank`:
 
@@ -112,12 +117,12 @@ fn hiding_the_overlay_inks_fewer_pixels_than_showing_it() {
 }
 ```
 
-- [ ] **Step 6: Run the tests**
+- [x] **Step 6: Run the tests**
 
 Run: `cd rust && cargo test -p attractor-player`
 Expected: PASS (the GPU test prints a skip when no adapter is available).
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add rust/crates/attractor-player/src/player.rs rust/crates/attractor-player/tests/player.rs rust/crates/attractor-wasm/src/web.rs
@@ -137,7 +142,7 @@ git commit -m "feat(player): let a caller hide the formula overlay"
 - Consumes: `PlayerOptions::show_overlay` from Task 1.
 - Produces: `CommandLineArguments { pub no_overlay: bool }`; `prepare` passes `show_overlay: !arguments.no_overlay`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 In `rust/crates/attractor-cli/tests/arguments.rs`:
 
@@ -151,12 +156,12 @@ fn the_overlay_is_shown_unless_it_is_turned_off() {
 
 Also add `assert!(!arguments.no_overlay);` to `an_empty_command_line_keeps_every_default` and assert that `CommandLineArguments::USAGE.contains("--no-overlay")` in `usage_lists_the_headless_capture_flags`.
 
-- [ ] **Step 2: Run them to verify they fail**
+- [x] **Step 2: Run them to verify they fail**
 
 Run: `cd rust && cargo test -p attractor-cli --test arguments`
 Expected: FAIL — no field `no_overlay`, usage string missing the flag.
 
-- [ ] **Step 3: Implement the flag**
+- [x] **Step 3: Implement the flag**
 
 In `rust/crates/attractor-cli/src/arguments.rs`:
 - add `pub no_overlay: bool,` after `pub frames: Option<usize>,`, documented as "True when `--no-overlay` was passed: captures leave out the corner text.";
@@ -169,12 +174,12 @@ In `rust/crates/attractor-cli/src/run.rs`, inside the `PlayerOptions { ... }` li
 show_overlay: !arguments.no_overlay,
 ```
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `cd rust && cargo test -p attractor-cli`
 Expected: PASS. `tests/headless_snapshot.rs` and `tests/record_sequence.rs` still pass because they build options directly.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add rust/crates/attractor-cli/src/arguments.rs rust/crates/attractor-cli/src/run.rs rust/crates/attractor-cli/tests/arguments.rs
@@ -194,7 +199,7 @@ git commit -m "feat(cli): add --no-overlay for documentation captures"
 - Consumes: `--no-overlay` from Task 2.
 - Produces: `docs/capture_all.sh <binary> <output-dir>` writing overlay-free stills to `<output-dir>/screenshots` and overlay-free frames to `<output-dir>/aizawa-frames`.
 
-- [ ] **Step 1: Pass the flag in the script**
+- [x] **Step 1: Pass the flag in the script**
 
 In `docs/capture_all.sh`:
 - the screenshot call becomes
@@ -202,7 +207,7 @@ In `docs/capture_all.sh`:
 - the hero `--record` invocation gains `--no-overlay` next to `--capture-scale 1`;
 - extend the header comment: "All captures pass `--no-overlay`: the README shows only the attractor. Preview runs write to an ignored `docs/previews/<label>` directory until the assets are approved."
 
-- [ ] **Step 2: Ignore the preview directory**
+- [x] **Step 2: Ignore the preview directory**
 
 Append to `.gitignore`:
 
@@ -211,16 +216,16 @@ Append to `.gitignore`:
 docs/previews/
 ```
 
-- [ ] **Step 3: List the flag in both READMEs**
+- [x] **Step 3: List the flag in both READMEs**
 
 In `README.md` and `README.ru.md`, add `--no-overlay` to the capture-flag list, next to `--capture-scale`.
 
-- [ ] **Step 4: Verify the script parses**
+- [x] **Step 4: Verify the script parses**
 
 Run: `zsh -n docs/capture_all.sh`
 Expected: no output, exit 0.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/capture_all.sh .gitignore README.md README.ru.md
@@ -237,22 +242,22 @@ git commit -m "docs(capture): record the README media without the overlay"
 **Interfaces:**
 - Consumes: the built CLI from Tasks 1–2 and the script from Task 3.
 
-- [ ] **Step 1: Build the release CLI**
+- [x] **Step 1: Build the release CLI**
 
 Run: `cd rust && cargo build --release -p attractor-cli`
 Expected: `rust/target/release/attractor-cli` is fresh.
 
-- [ ] **Step 2: Park the camera FOV fix for the duration of the capture**
+- [x] **Step 2: Park the camera FOV fix for the duration of the capture**
 
 Run: `git stash push -m "camera fov fix" -- rust/crates/attractor-view/src/camera.rs rust/crates/attractor-view/tests/camera.rs`
 Expected: `git status --short` no longer lists those two files. Record the stash name.
 
-- [ ] **Step 3: Rebuild after the stash**
+- [x] **Step 3: Rebuild after the stash**
 
 Run: `cd rust && cargo build --release -p attractor-cli`
 Expected: a rebuild picked up the Swift-era projection.
 
-- [ ] **Step 4: Ask the human partner to run the capture**
+- [x] **Step 4: Ask the human partner to run the capture**
 
 Give them exactly:
 
@@ -263,12 +268,12 @@ cd /Users/akhakayu/Projects/personal/strange-attractor-screensaver
 
 Expected: twelve PNGs in `docs/previews/v1/screenshots`, 2400 PNGs in `docs/previews/v1/aizawa-frames`, exit 0. The agent cannot run this: the sandbox has no Metal adapter.
 
-- [ ] **Step 5: Restore the camera fix**
+- [x] **Step 5: Restore the camera fix**
 
 Run: `git stash pop`
 Expected: the two camera files are modified again; `cargo test -p attractor-view` passes.
 
-- [ ] **Step 6: Check the preview set**
+- [x] **Step 6: Check the preview set**
 
 Run: `ls docs/previews/v1/screenshots | wc -l` and `ls docs/previews/v1/aizawa-frames | wc -l`
 Expected: 12 and 2400.
@@ -285,7 +290,7 @@ Expected: 12 and 2400.
 **Interfaces:**
 - Consumes: the capture set from Task 4.
 
-- [ ] **Step 1: Extract the Swift-era originals**
+- [x] **Step 1: Extract the Swift-era originals**
 
 ```bash
 mkdir -p docs/previews/v1/swift
@@ -296,7 +301,7 @@ done
 
 Expected: twelve PNGs in `docs/previews/v1/swift`.
 
-- [ ] **Step 2: Assemble the hero GIF**
+- [x] **Step 2: Assemble the hero GIF**
 
 ```bash
 mkdir -p docs/previews/v1/aizawa-640
@@ -312,7 +317,7 @@ ffmpeg -y -framerate 50 -i docs/previews/v1/aizawa-640/frame_%05d.png \
 
 Expected: a GIF under ~20 MB whose frame 600 shows no text in the lower-left corner.
 
-- [ ] **Step 3: Measure border ink per still**
+- [x] **Step 3: Measure border ink per still**
 
 For each PNG compute the black-pixel percentage of a 3-pixel border strip on every side:
 
@@ -330,15 +335,15 @@ done
 
 Expected: `100` on all four edges for the eleven matching stills; Aizawa shows at least one edge below `100`, which is the objective clipping flag.
 
-- [ ] **Step 4: Write the comparison sheet**
+- [x] **Step 4: Write the comparison sheet**
 
 Create `docs/previews/v1/index.html`: a table with one row per attractor, columns "Swift (swift-oracle)" and "Rust (this run)" with the two images side by side at half width, plus a column with the four border-ink numbers. Add the GIF at the top with a link to the Swift tag's GIF for comparison. No external CSS or scripts.
 
-- [ ] **Step 5: Hand the sheet to the human partner**
+- [x] **Step 5: Hand the sheet to the human partner**
 
 Ask them to open `docs/previews/v1/index.html` (they run `open docs/previews/v1/index.html`; the agent's sandbox blocks Launch Services). Ask which assets to keep and which to change.
 
-- [ ] **Step 6: Retune the flagged attractors only**
+- [x] **Step 6: Retune the flagged attractors only**
 
 For each rejected asset, change the recipe in `capture_args` (angle, trail length, start state) or the pinned parameters, then re-run only that one:
 
@@ -359,7 +364,7 @@ Repeat Steps 3–5 for the new label. Do not touch `docs/images`.
 **Interfaces:**
 - Consumes: the approved label from Task 5.
 
-- [ ] **Step 1: Copy the approved files**
+- [x] **Step 1: Copy the approved files**
 
 ```bash
 cp docs/previews/<label>/screenshots/*.png docs/images/attractor-<id>-simulation.png   # one by one, renamed
@@ -368,22 +373,22 @@ cp docs/previews/<label>/strange-attractor-aizawa-screensaver-animation.gif docs
 
 Expected: `git status` lists exactly the approved images.
 
-- [ ] **Step 2: Confirm the overlay is gone and nothing clips**
+- [x] **Step 2: Confirm the overlay is gone and nothing clips**
 
 Re-run the border-ink loop from Task 5 Step 3 against the copied `docs/images` files.
 Expected: `100` on all four edges for every still.
 
-- [ ] **Step 3: Update the notes**
+- [x] **Step 3: Update the notes**
 
 - `.serena/memories/documentation_captures.md`: record that README captures pass `--no-overlay` (the Swift snapshot never included the AppKit label), that the Swift projection is kept for asset parity, and that the Swift-era Aizawa still was unpinned and is not reproducible.
 - `rust/STATUS.md`: append the iteration entry with the ruling (Swift parity + overlay-free captures), the Aizawa decision, and the deferred camera FOV fix.
 
-- [ ] **Step 4: Run the workspace gate**
+- [x] **Step 4: Run the workspace gate**
 
 Run: `cd rust && cargo fmt --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace`
 Expected: all green (GPU tests may print skips).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/images .serena/memories/documentation_captures.md rust/STATUS.md
@@ -396,7 +401,7 @@ No push.
 
 ## Final check
 
-- [ ] `git status --short` shows only the camera FOV fix as uncommitted (parked, unchanged).
-- [ ] Every still has `100` on all four border strips.
-- [ ] The screensaver still shows the overlay (`show_overlay` defaults to `true`).
-- [ ] `docs/previews/` is ignored and absent from the commit.
+- [x] `git status --short` shows only the camera FOV fix as uncommitted (parked, unchanged).
+- [x] Every still has `100` on all four border strips.
+- [x] The screensaver still shows the overlay (`show_overlay` defaults to `true`).
+- [x] `docs/previews/` is ignored and absent from the commit.
