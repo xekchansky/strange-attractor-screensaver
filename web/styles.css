@@ -11,6 +11,21 @@ body {
   overflow: hidden;
 }
 
+/* Screen-reader and crawler content that must not change the fullscreen
+   composition: an h1 and a Russian summary, since the demo has no visible
+   text besides the formula overlay. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 #stage {
   position: fixed;
   inset: 0;

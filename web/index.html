@@ -5,12 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="A strange attractor screensaver, integrated and drawn live in your browser."
+      content="Strange attractor screen saver drawn live in WebGPU/WebGL2 by a Rust + wgpu engine. Скринсейвер со странными аттракторами."
     />
-    <title>Strange Attractor — live demo</title>
+    <meta name="theme-color" content="#000000" />
+    <title>Strange Attractor — live screensaver demo</title>
+    <link
+      rel="canonical"
+      href="https://xekchansky.github.io/strange-attractor-screensaver/"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Strange Attractor Screensaver" />
+    <meta
+      property="og:title"
+      content="Strange Attractor — live screensaver demo"
+    />
+    <meta
+      property="og:description"
+      content="Strange attractor screen saver drawn live in WebGPU/WebGL2 by a Rust + wgpu engine. Скринсейвер со странными аттракторами."
+    />
+    <meta
+      property="og:url"
+      content="https://xekchansky.github.io/strange-attractor-screensaver/"
+    />
+    <meta
+      property="og:image"
+      content="https://xekchansky.github.io/strange-attractor-screensaver/social-preview.png"
+    />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Aizawa strange attractor drawn as a glowing gradient ribbon"
+    />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="ru_RU" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="Strange Attractor — live screensaver demo"
+    />
+    <meta
+      name="twitter:description"
+      content="Strange attractor screen saver drawn live in WebGPU/WebGL2 by a Rust + wgpu engine. Скринсейвер со странными аттракторами."
+    />
+    <meta
+      name="twitter:image"
+      content="https://xekchansky.github.io/strange-attractor-screensaver/social-preview.png"
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Strange Attractor Screensaver",
+        "url": "https://xekchansky.github.io/strange-attractor-screensaver/",
+        "description": "Cross-platform strange attractor screen saver: one Rust + wgpu engine for macOS, Windows, Linux, Android and the browser.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "macOS, Windows, Linux, Android",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "license": "https://github.com/xekchansky/strange-attractor-screensaver/blob/main/LICENSE",
+        "sameAs": [
+          "https://github.com/xekchansky/strange-attractor-screensaver"
+        ]
+      }
+    </script>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <h1 class="visually-hidden">
+      Strange Attractor screensaver — live WebGPU demo
+    </h1>
+    <p class="visually-hidden" lang="ru">
+      Скринсейвер со странными аттракторами: Лоренц, Айзава, Рёсслер, Чуа и
+      другие — интерактивное демо на Rust и wgpu.
+    </p>
     <canvas id="stage" aria-label="Animated strange attractor"></canvas>
     <pre id="overlay" aria-live="off"></pre>
     <p id="status" role="status" hidden></p>

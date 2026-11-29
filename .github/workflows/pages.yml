@@ -11,6 +11,8 @@ on:
       - "web/**"
       # The Rust catalog embeds this file with include_str!.
       - "data/attractors.json"
+      # The deploy stages this file as the demo's og:image.
+      - "docs/images/social-preview.png"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -56,7 +58,9 @@ jobs:
       - name: Stage the site
         run: |
           mkdir -p _site
-          cp -r web/index.html web/styles.css web/app.js web/pkg _site/
+          cp -r web/index.html web/styles.css web/app.js web/robots.txt \
+            web/sitemap.xml web/pkg _site/
+          cp docs/images/social-preview.png _site/social-preview.png
 
       - name: Configure Pages
         uses: actions/configure-pages@v5

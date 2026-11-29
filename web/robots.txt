@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xekchansky.github.io/strange-attractor-screensaver/sitemap.xml

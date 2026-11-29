@@ -5,6 +5,10 @@ chaotic dynamical systems that trace infinitely intricate, never-repeating
 paths in 3D space. One Rust engine, five places to watch it: macOS, Windows,
 Linux, Android and your browser.
 
+**По-русски:** скринсейвер со странными аттракторами — один движок на Rust и
+wgpu для macOS, Windows, Linux, Android и браузера.
+[Русская версия](README.ru.md).
+
 [![CI](https://github.com/xekchansky/strange-attractor-screensaver/actions/workflows/ci.yml/badge.svg)](https://github.com/xekchansky/strange-attractor-screensaver/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-browser-brightgreen)](https://xekchansky.github.io/strange-attractor-screensaver/)
 

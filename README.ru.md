@@ -16,7 +16,9 @@
 живые формулы и текущие значения параметров — заставка, которая одновременно
 является небольшим математическим арт-объектом.
 
-→ English version: [README.md](README.md)
+**In English:** a cross-platform strange attractor screen saver — one Rust +
+wgpu engine for macOS, Windows, Linux, Android and the browser.
+[English version](README.md)
 
 ## Попробовать сразу
 

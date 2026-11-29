@@ -10,8 +10,8 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I17 — post-port review pass** (2026-11-30)
-- Last completed change: **I17 — post-port review pass** (2026-11-30)
+- Last completed iteration: **I18 — search metadata** (2026-11-30)
+- Last completed change: **I18 — search metadata** (2026-11-30)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -186,6 +186,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I15 — Moore–Spiegel still (done; 2026-11-20)
 - [x] I16 — social preview card (done; 2026-11-29)
 - [x] I17 — post-port review pass (done; 2026-11-30)
+- [x] I18 — search metadata (done; 2026-11-30)
 
 ## Swift oracle
 
@@ -1098,3 +1099,14 @@ plain `git checkout` of the tag is enough.
     when the overlay is off. The I9/I10/I11 minor findings stay open as
     recorded, and the multi-display, Windows and Android manual passes plus
     the GPU perceptual diff remain with the reviewer.
+- **I18 search metadata (2026-11-30)**: the repository About description and
+  homepage were updated by the owner to the cross-platform Rust/wgpu wording
+  and the Pages URL. The demo now carries a bilingual title and description,
+  Open Graph and Twitter cards, `SoftwareApplication` JSON-LD, a
+  screen-reader `h1` and a Russian summary, and Pages ships `robots.txt` and
+  `sitemap.xml`; the English README gained the Russian summary and the
+  Russian README the English mirror, so both indexed pages carry the two term
+  sets. `web/tests/demo.spec.ts` pins the metadata and the static files; the
+  browser CI job is the gate because Chromium cannot start in the agent
+  sandbox. External follow-ups stay with the owner: Search Console
+  verification and sitemap submission, and backlinks.

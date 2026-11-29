@@ -139,3 +139,47 @@ test("the automatic backend renders through WebGPU or WebGL2", async ({ page }) 
   expect(litPixels(screenshot)).toBeGreaterThan(100);
   expect(errors).toEqual([]);
 });
+
+test("the page exposes crawlable metadata and the SEO files", async ({ page }) => {
+  // The demo is a canvas with a formula overlay, so search engines have almost
+  // no text to index. These tags and the two static files are the whole
+  // crawlable surface; keep them in sync with the deploy staging in pages.yml.
+  await page.goto("/index.html");
+
+  await expect(page).toHaveTitle(/Strange Attractor/i);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    "https://xekchansky.github.io/strange-attractor-screensaver/",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    "https://xekchansky.github.io/strange-attractor-screensaver/social-preview.png",
+  );
+
+  const description = await page
+    .locator('meta[name="description"]')
+    .getAttribute("content");
+  expect(description).toMatch(/screen saver/i);
+  expect(description).toMatch(/странными аттракторами/i);
+
+  await expect(page.locator("h1")).toContainText(/screensaver/i);
+  await expect(page.locator('p.visually-hidden[lang="ru"]')).toContainText(
+    /странными аттракторами/i,
+  );
+
+  const jsonLd = await page
+    .locator('script[type="application/ld+json"]')
+    .textContent();
+  expect(JSON.parse(jsonLd ?? "{}").name).toBe("Strange Attractor Screensaver");
+
+  // Resolve against the served origin instead of relying on the request
+  // context inheriting baseURL from the config.
+  const origin = new URL(page.url()).origin;
+  const robots = await page.request.get(`${origin}/robots.txt`);
+  expect(robots.ok()).toBeTruthy();
+  expect(await robots.text()).toContain("Sitemap:");
+
+  const sitemap = await page.request.get(`${origin}/sitemap.xml`);
+  expect(sitemap.ok()).toBeTruthy();
+  expect(await sitemap.text()).toContain("strange-attractor-screensaver");
+});
