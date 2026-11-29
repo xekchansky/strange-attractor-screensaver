@@ -113,6 +113,16 @@ launch context.
    Degenerate runs (fixed points, limit cycles, non-finite states) are covered
    by `tests/simulation_health_monitor.rs`; keep those green.
 
+## Documentation media
+
+The stills, the hero GIF and `docs/images/social-preview.png` are approved by
+the human partner before they land. Capture candidates into the git-ignored
+`docs/previews/<label>` directory, present them (an HTML contact sheet works
+well), and only after the pick copy the chosen file into `docs/images`, commit
+and push. Never push a media asset the human has not approved. Keep one version
+of each asset in history: replace a rejected image by amending or rewriting the
+commit that introduced it, not by adding a corrected copy on top.
+
 ## Definition of done
 
 - `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`
