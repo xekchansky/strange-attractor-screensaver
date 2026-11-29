@@ -76,6 +76,35 @@ fn the_overlay_draws_glyphs_into_the_lower_left_corner() {
 }
 
 #[test]
+fn hiding_the_overlay_after_showing_it_removes_the_text() {
+    let Some(context) = context() else { return };
+    let mut renderer = FrameRenderer::new(&context, 320, 240, 1.0).expect("frame renderer");
+    let projection = Mat4::identity();
+
+    let shown = renderer
+        .render(
+            &context,
+            &TrailGeometry::default(),
+            &projection,
+            Some("Lorenz\n(x, y, z) = (1.000, 2.000, 3.000)"),
+        )
+        .expect("a frame with text");
+    assert!(
+        lit_in_lower_half(&shown, 320, 240) > 0,
+        "the overlay must draw ink"
+    );
+
+    let hidden = renderer
+        .render(&context, &TrailGeometry::default(), &projection, None)
+        .expect("a frame without text");
+    assert_eq!(
+        lit_pixels(&hidden),
+        0,
+        "hiding the overlay must not replay the previous frame's glyphs"
+    );
+}
+
+#[test]
 fn empty_overlay_text_lays_out() {
     let Some(context) = context() else { return };
     let mut overlay = TextOverlay::new(&context, attractor_gpu::TARGET_FORMAT, 1.0, 1);

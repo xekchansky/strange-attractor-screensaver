@@ -377,11 +377,17 @@ impl FrameRenderer {
         self.ribbon.upload(context, geometry);
         self.ribbon.set_view_projection(context, view_projection);
 
+        // `prepare` clears glyphon's glyph list and fills it for this text; a
+        // frame that hides the overlay skips it, so the previous frame's
+        // glyphs must not be drawn again.
         #[cfg(feature = "text")]
-        if let (Some(text), Some(overlay)) = (self.text.as_mut(), overlay)
-            && let Err(error) = text.prepare(context, overlay, self.width, self.height)
-        {
-            log::warn!("cannot lay out the text overlay: {error}");
+        let mut text_prepared = false;
+        #[cfg(feature = "text")]
+        if let (Some(text), Some(overlay)) = (self.text.as_mut(), overlay) {
+            match text.prepare(context, overlay, self.width, self.height) {
+                Ok(()) => text_prepared = true,
+                Err(error) => log::warn!("cannot lay out the text overlay: {error}"),
+            }
         }
 
         let (draw_view, resolve_view) = self.attachment.draw_targets(target);
@@ -414,7 +420,7 @@ impl FrameRenderer {
             });
             self.ribbon.draw(&mut pass);
             #[cfg(feature = "text")]
-            if let Some(text) = &self.text {
+            if text_prepared && let Some(text) = &self.text {
                 text.draw(&mut pass);
             }
         }
