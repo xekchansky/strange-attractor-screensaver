@@ -59,7 +59,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r web/index.html web/styles.css web/app.js web/robots.txt \
-            web/sitemap.xml web/pkg _site/
+            web/sitemap.xml web/google184269c46a2c3d11.html web/pkg _site/
           cp docs/images/social-preview.png _site/social-preview.png
 
       - name: Configure Pages
