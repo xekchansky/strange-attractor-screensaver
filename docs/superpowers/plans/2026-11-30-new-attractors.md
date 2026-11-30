@@ -168,20 +168,17 @@ human partner.
    `stepSize.max`, then re-check. Never relax the monitor or the bounds. Record
    the final ranges for Task 11.
 
-3. **Smoke run — owner.** Give the partner this command. They run it a few
-   times and confirm the attractor renders instead of collapsing, blanking or
-   restarting:
+3. **Live check — owner.** Rebuild the browser bundle and serve the live demo;
+   the partner opens it and confirms the attractor renders instead of
+   collapsing, blanking or restarting (the CLI capture in step 4 remains the
+   fallback if the browser is unavailable):
 
    ```bash
-   cd rust
-   ID=x_id
-   for seed in 42 43 44 45; do
-     cargo run -p attractor-cli -- --attractor "$ID" --seed "$seed" \
-       --cam-speed 0 --capture-scale 1 --no-overlay \
-       --screenshot "$HOME/Desktop/$ID-$seed.png"
-   done
+   bash web/build.sh
+   cd web && python3 -m http.server 4173 --bind 127.0.0.1
    ```
 
+   Open `http://127.0.0.1:4173/?attractor=x_id&seed=42` and a second seed.
    Wait for their confirmation before continuing.
 
 4. **Variant capture — owner.** Provide this command; it writes candidates into
