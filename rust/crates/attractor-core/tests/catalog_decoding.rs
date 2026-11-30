@@ -187,6 +187,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "sprott_c",
             "halvorsen",
             "moore_spiegel",
+            "rucklidge",
         ]
     );
 
@@ -209,6 +210,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Sprott C",
             "Halvorsen",
             "Moore–Spiegel",
+            "Rucklidge",
         ]
     );
 

@@ -273,5 +273,28 @@
       "trailColorSpeed": { "min": 0.05, "max": 0.3 },
       "trailLength": { "min": 2000, "max": 8000 }
     }
+  },
+  {
+    "id": "rucklidge",
+    "name": "Rucklidge",
+    "dx": "-kappa * x + alpha * y - y * z",
+    "dy": "x",
+    "dz": "-z + y ^ 2",
+    "parameters": [
+      { "name": "kappa", "min": 1.9, "max": 2.1 },
+      { "name": "alpha", "min": 6.5, "max": 6.9 }
+    ],
+    "initialState": {
+      "x": { "min": -1.0, "max": 1.0 },
+      "y": { "min": -1.0, "max": 1.0 },
+      "z": { "min": -1.0, "max": 1.0 }
+    },
+    "simulation": {
+      "stepSize": { "min": 0.004, "max": 0.01 },
+      "simulationSpeed": { "min": 1.0, "max": 3.0 },
+      "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
+      "trailColorSpeed": { "min": 0.05, "max": 0.3 },
+      "trailLength": { "min": 2000, "max": 8000 }
+    }
   }
 ]

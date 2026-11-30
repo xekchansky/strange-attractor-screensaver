@@ -87,7 +87,14 @@ mod tests {
     #[test]
     fn the_bundled_catalog_is_runnable() {
         let catalog = validated_catalog().expect("the bundled catalog validates");
-        assert_eq!(catalog.len(), 12);
+        // The catalog grows as attractors are added; the shell needs a
+        // non-empty set whose ids are unique so a pin resolves to one entry.
+        assert!(!catalog.is_empty());
+        let ids: std::collections::HashSet<&str> = catalog
+            .iter()
+            .map(|descriptor| descriptor.id.as_str())
+            .collect();
+        assert_eq!(ids.len(), catalog.len());
     }
 
     #[test]

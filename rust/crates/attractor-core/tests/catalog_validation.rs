@@ -63,10 +63,13 @@ fn has_issue(validation: &AttractorCatalogValidation, descriptor_id: &str, field
 
 #[test]
 fn the_bundled_catalog_is_fully_valid() {
+    let descriptors = catalog::bundled().expect("bundled catalog should decode");
     let validation = catalog::bundled_validation().expect("bundled catalog should decode");
 
     assert!(validation.issues.is_empty(), "{:?}", validation.issues);
-    assert_eq!(validation.valid.len(), 12);
+    // The catalog grows as attractors are added; the contract is that
+    // validation keeps every shipped descriptor, not a fixed length.
+    assert_eq!(validation.valid.len(), descriptors.len());
 }
 
 #[test]

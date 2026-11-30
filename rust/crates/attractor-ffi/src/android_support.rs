@@ -125,7 +125,10 @@ mod tests {
         let json = catalog_json().expect("the bundled catalog is runnable");
         let choices: Vec<serde_json::Value> =
             serde_json::from_str(&json).expect("the list is JSON");
-        assert_eq!(choices.len(), 12);
+        // The catalog grows as attractors are added; the contract is that the
+        // picker lists every validated descriptor, not a fixed length.
+        let runnable = selection::validated_catalog().expect("the bundled catalog is runnable");
+        assert_eq!(choices.len(), runnable.len());
         assert!(
             choices
                 .iter()
