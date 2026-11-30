@@ -74,13 +74,18 @@ body {
 
 #controls select,
 #controls input,
-#controls button {
+#controls button,
+#controls a {
   font: inherit;
   color: inherit;
   padding: 0.3rem 0.45rem;
   border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 0.35rem;
   background: rgb(255 255 255 / 8%);
+}
+
+#controls a {
+  text-decoration: none;
 }
 
 #controls select {
@@ -91,11 +96,13 @@ body {
   width: 8rem;
 }
 
-#controls button {
+#controls button,
+#controls a {
   cursor: pointer;
 }
 
-#controls button:hover {
+#controls button:hover,
+#controls a:hover {
   background: rgb(255 255 255 / 16%);
 }
 

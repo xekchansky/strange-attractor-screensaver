@@ -142,8 +142,9 @@ test("the automatic backend renders through WebGPU or WebGL2", async ({ page }) 
 
 test("the page exposes crawlable metadata and the SEO files", async ({ page }) => {
   // The demo is a canvas with a formula overlay, so search engines have almost
-  // no text to index. These tags and the two static files are the whole
-  // crawlable surface; keep them in sync with the deploy staging in pages.yml.
+  // no text to index. These tags, the source link and the two static files are
+  // the whole crawlable surface; keep them in sync with the deploy staging in
+  // pages.yml.
   await page.goto("/index.html");
 
   await expect(page).toHaveTitle(/Strange Attractor/i);
@@ -166,6 +167,15 @@ test("the page exposes crawlable metadata and the SEO files", async ({ page }) =
   await expect(page.locator('p.visually-hidden[lang="ru"]')).toContainText(
     /странными аттракторами/i,
   );
+
+  const source = page.locator("#source");
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute(
+    "href",
+    "https://github.com/xekchansky/strange-attractor-screensaver",
+  );
+  await expect(source).toHaveAttribute("rel", /noopener/);
+  await expect(source).toContainText(/source on github/i);
 
   const jsonLd = await page
     .locator('script[type="application/ld+json"]')
