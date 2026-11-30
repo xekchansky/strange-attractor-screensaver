@@ -16,6 +16,14 @@ use attractor_core::catalog;
 use attractor_core::randomizer;
 use serde::Deserialize;
 
+/// The twelve-attractor catalog the oracle fixtures were generated against.
+/// Frozen so the shipped catalog can grow without invalidating them.
+const REFERENCE_CATALOG: &str = include_str!("fixtures/reference_catalog.json");
+
+fn reference_catalog() -> Vec<attractor_core::AttractorDescriptor> {
+    catalog::decode(REFERENCE_CATALOG).expect("the reference catalog decodes")
+}
+
 #[derive(Debug, Deserialize)]
 struct FixtureFile {
     entries: Vec<FixtureEntry>,
@@ -85,7 +93,7 @@ fn fixture_covers_sixteen_distinct_seeds() {
 
 #[test]
 fn seeded_selections_match_the_swift_oracle() {
-    let catalog = catalog::bundled().expect("the embedded catalog decodes");
+    let catalog = reference_catalog();
 
     for entry in load_fixtures().entries {
         let mut rng = SplitMix64::new(entry.seed);
@@ -161,6 +169,14 @@ fn seeded_selections_match_the_swift_oracle() {
             &format!("seed {} initial z", entry.seed),
         );
     }
+}
+
+#[test]
+fn the_reference_catalog_has_the_twelve_oracle_attractors() {
+    let catalog = reference_catalog();
+    assert_eq!(catalog.len(), 12);
+    assert_eq!(catalog[0].id, "lorenz");
+    assert_eq!(catalog[11].id, "moore_spiegel");
 }
 
 #[test]

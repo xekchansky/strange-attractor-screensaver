@@ -165,7 +165,7 @@ fn negative_trail_length_decodes_so_validation_can_reject_one_descriptor() {
 }
 
 #[test]
-fn bundled_catalog_contains_the_reference_attractors() {
+fn bundled_catalog_contains_the_expected_attractors() {
     let catalog = catalog::bundled().expect("the bundled catalog should decode");
 
     let ids: Vec<&str> = catalog

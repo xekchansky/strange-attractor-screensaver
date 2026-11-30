@@ -1,6 +1,9 @@
 # Golden fixtures from the Swift oracle
 
-Four files pin the Rust port to the Swift implementation:
+Four oracle files pin the Rust port to the Swift implementation. They are
+compared against `reference_catalog.json`, a frozen copy of the twelve-attractor
+catalog the oracle was generated from, so growing `data/attractors.json` does
+not invalidate them:
 
 | File | Contents | Rust test | Agreement |
 | --- | --- | --- | --- |
@@ -8,9 +11,11 @@ Four files pin the Rust port to the Swift implementation:
 | `trajectories.json` | 1000 RK4 steps for Lorenz, Chua and Aizawa, plus 500 Euler steps for Lorenz | `tests/trajectory_fixtures.rs` | `1e-9` relative, `1e-9` absolute floor |
 | `randomizer_selections.json` | `Randomizer.select` for seeds 0…15 against the bundled catalog | `tests/randomizer_fixtures.rs` | bit-identical |
 | `engine_traces.json` | the seeded selection and a 200-step `AttractorEngine` trajectory (trail capacity 128) for the same sixteen seeds | `tests/engine_fixtures.rs` | selection bit-identical, trace `1e-9` relative |
+| `reference_catalog.json` | the frozen twelve-attractor catalog the oracle fixtures were generated against; an input, not oracle output | `tests/formula_fixtures.rs`, `tests/randomizer_fixtures.rs`, `tests/engine_fixtures.rs` | — |
 
 Values are stored with `%.17g`, so they round-trip exactly. Do not edit the
-files by hand.
+files by hand. In particular, `reference_catalog.json` is a snapshot: never
+update it when the shipped catalog grows.
 
 ## Provenance
 

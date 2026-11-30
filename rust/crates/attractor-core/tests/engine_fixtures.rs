@@ -19,6 +19,14 @@ use attractor_core::{AttractorEngine, IntegrationMethod, SplitMix64, State, cata
 /// Relative tolerance for a short chaotic trajectory.
 const TRAJECTORY_TOLERANCE: f64 = 1e-9;
 
+/// The twelve-attractor catalog the oracle fixtures were generated against.
+/// Frozen so the shipped catalog can grow without invalidating them.
+const REFERENCE_CATALOG: &str = include_str!("fixtures/reference_catalog.json");
+
+fn reference_catalog() -> Vec<attractor_core::AttractorDescriptor> {
+    catalog::decode(REFERENCE_CATALOG).expect("the reference catalog decodes")
+}
+
 #[derive(Debug, serde::Deserialize)]
 struct FixtureFile {
     entries: Vec<FixtureEntry>,
@@ -111,7 +119,7 @@ fn fixture_covers_sixteen_seeds_with_a_ring_wrap() {
 
 #[test]
 fn seeded_engine_traces_match_the_swift_oracle() {
-    let catalog = catalog::bundled().unwrap();
+    let catalog = reference_catalog();
     let fixture = fixture();
 
     for entry in &fixture.entries {

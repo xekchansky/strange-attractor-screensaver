@@ -16,6 +16,14 @@ use serde::Deserialize;
 const STATES_PER_FORMULA: usize = 8;
 const TOLERANCE: f64 = 1e-12;
 
+/// The twelve-attractor catalog the oracle fixtures were generated against.
+/// Frozen so the shipped catalog can grow without invalidating them.
+const REFERENCE_CATALOG: &str = include_str!("fixtures/reference_catalog.json");
+
+fn reference_catalog() -> Vec<attractor_core::AttractorDescriptor> {
+    catalog::decode(REFERENCE_CATALOG).expect("the reference catalog decodes")
+}
+
 #[derive(Debug, Deserialize)]
 struct FixtureFile {
     entries: Vec<FixtureEntry>,
@@ -49,7 +57,7 @@ fn parse_value(text: &str, context: &str) -> f64 {
 
 #[test]
 fn fixture_covers_every_catalog_formula_eight_times() {
-    let catalog = catalog::bundled().expect("the embedded catalog decodes");
+    let catalog = reference_catalog();
     let fixtures = load_fixtures();
 
     let mut seen: HashMap<(String, String), usize> = HashMap::new();
@@ -85,7 +93,7 @@ fn fixture_covers_every_catalog_formula_eight_times() {
 
 #[test]
 fn fixture_expressions_match_the_catalog() {
-    let catalog = catalog::bundled().expect("the embedded catalog decodes");
+    let catalog = reference_catalog();
     let fixtures = load_fixtures();
 
     let sources: HashMap<(&str, &str), &str> = catalog
@@ -118,7 +126,7 @@ fn fixture_expressions_match_the_catalog() {
 
 #[test]
 fn fixture_bindings_bind_the_state_and_every_parameter() {
-    let catalog = catalog::bundled().expect("the embedded catalog decodes");
+    let catalog = reference_catalog();
     let fixtures = load_fixtures();
     let parameters: HashMap<&str, HashSet<&str>> = catalog
         .iter()
