@@ -600,3 +600,39 @@ git add docs/capture_all.sh rust/STATUS.md
 git commit -m "docs: record the expanded attractor catalog"
 git push
 ```
+
+---
+
+## Follow-up (separate session): audit the test suite for meaningless tests
+
+**Goal:** find and remove tests that cannot fail for a behavioural reason, and
+strengthen the ones that assert too little.
+
+**Method:**
+1. List every test: `cargo test --workspace -- --list`.
+2. For each test, ask: *what production change would make this fail?* If there
+   is no honest answer, it is a candidate for deletion.
+3. Flag and review:
+   - tests with no assertions, or only `is_ok()` / `is_some()` where the value
+     is the contract;
+   - tautologies where the expected value is produced by the same code under
+     test;
+   - duplicates that cover the same branch and inputs with no distinct contract;
+   - tests of trivial constructors, getters, `Default`, `Clone` or `PartialEq`
+     that no behaviour depends on;
+   - `#[ignore]` tests that never run and are not documented manual tools;
+   - fixture cases that are loaded but never asserted, or skipped without an
+     explicit comment.
+4. For every flag choose one: keep and add a comment explaining the contract,
+   strengthen the assertion, or delete. Deleting is preferred when no contract
+   is protected.
+5. Re-run the full gate. Each public symbol must still have at least one test
+   that would fail if the symbol's behaviour changed.
+
+**Out of scope:** the deliberate `#[ignore]` chaos diagnostic in
+`catalog_health.rs` and the intentionally skipped oracle `age` case in
+`view_fixtures.rs`; both are documented and must stay.
+
+**Deliverable:** one commit `test: remove tests that assert nothing` (or
+`test: strengthen weak assertions`), with the list of removed/strengthened
+tests recorded in `rust/STATUS.md`.
