@@ -316,15 +316,15 @@ human partner.
   ],
   "initialState": {
     "x": { "min": -1.0, "max": 1.0 },
-    "y": { "min": -1.0, "max": 1.0 },
+    "y": { "min": 0.5, "max": 1.0 },
     "z": { "min": -1.0, "max": 1.0 }
   },
   "simulation": {
-    "stepSize": { "min": 0.004, "max": 0.01 },
+    "stepSize": { "min": 0.001, "max": 0.002 },
     "simulationSpeed": { "min": 1.0, "max": 3.0 },
     "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
     "trailColorSpeed": { "min": 0.05, "max": 0.3 },
-    "trailLength": { "min": 2000, "max": 8000 }
+    "trailLength": { "min": 20000, "max": 40000 }
   }
 }
 ```

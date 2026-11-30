@@ -189,6 +189,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "moore_spiegel",
             "rucklidge",
             "arneodo",
+            "bouali",
         ]
     );
 
@@ -213,6 +214,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Moore–Spiegel",
             "Rucklidge",
             "Arneodo",
+            "Bouali",
         ]
     );
 

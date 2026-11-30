@@ -320,5 +320,32 @@
       "trailColorSpeed": { "min": 0.05, "max": 0.3 },
       "trailLength": { "min": 8000, "max": 20000 }
     }
+  },
+  {
+    "id": "bouali",
+    "name": "Bouali",
+    "dx": "x * (a - y) + alfa * z",
+    "dy": "-y * (b - x * x)",
+    "dz": "-x * (c - s * z) - beta * z",
+    "parameters": [
+      { "name": "a", "min": 3.8, "max": 4.2 },
+      { "name": "b", "min": 0.95, "max": 1.05 },
+      { "name": "alfa", "min": 0.28, "max": 0.32 },
+      { "name": "beta", "min": 0.045, "max": 0.055 },
+      { "name": "c", "min": 1.42, "max": 1.58 },
+      { "name": "s", "min": 0.95, "max": 1.05 }
+    ],
+    "initialState": {
+      "x": { "min": -1.0, "max": 1.0 },
+      "y": { "min": 0.5, "max": 1.0 },
+      "z": { "min": -1.0, "max": 1.0 }
+    },
+    "simulation": {
+      "stepSize": { "min": 0.001, "max": 0.002 },
+      "simulationSpeed": { "min": 1.0, "max": 3.0 },
+      "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
+      "trailColorSpeed": { "min": 0.05, "max": 0.3 },
+      "trailLength": { "min": 20000, "max": 40000 }
+    }
   }
 ]

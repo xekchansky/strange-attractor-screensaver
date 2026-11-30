@@ -14,7 +14,7 @@ wgpu для macOS, Windows, Linux, Android и браузера.
 
 ![Aizawa attractor animation](docs/images/strange-attractor-aizawa-screensaver-animation.gif)
 
-Every launch picks a **random attractor** from a catalog of 14 classic chaotic
+Every launch picks a **random attractor** from a catalog of 15 classic chaotic
 systems, randomizes its parameters and camera, and draws the trajectory as a
 glowing gradient trail. The live formulas and parameter values are displayed in
 the corner — a screen saver that is also a small piece of mathematical art.
@@ -114,8 +114,8 @@ player per visible surface.
 
 ## Features
 
-- **14 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
-  Halvorsen, Moore–Spiegel, Rucklidge, Arneodo and the Sprott family (see
+- **15 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
+  Halvorsen, Moore–Spiegel, Rucklidge, Arneodo, Bouali and the Sprott family (see
   [the catalog](#the-attractor-catalog)).
 - **One engine, five shells** — the same Rust core and `wgpu` renderer draw the
   macOS `.saver`, the Windows `.scr`, the Linux hack, the Android wallpaper and
@@ -154,6 +154,7 @@ player per visible surface.
 | **Sprott C** | `dx = yz`<br>`dy = x − y`<br>`dz = 1 − x²` | fixed | ![Sprott C](docs/images/attractor-sprott_c-simulation.png) |
 | **Rucklidge** | `dx = −κx + αy − yz`<br>`dy = x`<br>`dz = −z + y²` | κ, α | ![Rucklidge](docs/images/attractor-rucklidge-simulation.png) |
 | **Arneodo** | `dx = y`<br>`dy = z`<br>`dz = −ax − by − z + cx³` | a, b, c | ![Arneodo](docs/images/attractor-arneodo-simulation.png) |
+| **Bouali** | `dx = x(a − y) + αz`<br>`dy = −y(b − x²)`<br>`dz = −x(c − sz) − βz` | a, b, α, β, c, s | ![Bouali](docs/images/attractor-bouali-simulation.png) |
 
 Each attractor's parameters and simulation hyperparameters (step size, trail
 length, camera speed, color cycle speed) are randomized within curated ranges

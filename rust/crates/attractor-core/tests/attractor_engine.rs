@@ -95,21 +95,29 @@ fn euler_and_rk4_engines_stay_finite_on_the_lorenz_system() {
 }
 
 #[test]
-fn every_bundled_catalog_attractor_stays_finite_under_its_debug_defaults() {
+fn every_bundled_catalog_attractor_stays_finite_from_its_declared_starts() {
     let catalog = catalog::bundled().unwrap();
-    // Probe a deterministic spread of initial states: some otherwise lovely
-    // flows have small basins of attraction and diverge from a particular
-    // start, so a single debug-default start would hide that.
-    let probe_starts = [
-        State::new(0.01, -0.01, 0.01), // DebugConfig-like off-center
-        State::new(0.5, -0.3, 0.2),
-        State::new(0.9, 0.9, 0.9),
-        State::new(-0.7, 0.4, -0.5),
-    ];
+    // Probe the corners and the centre of each descriptor's own initial-state
+    // range: the randomizer only ever starts inside it, and some flows (e.g.
+    // Bouali) diverge from points outside that basin.
     for descriptor in &catalog {
         let selection = DebugConfig::selection(&descriptor.id, &catalog).unwrap();
         let model = selection.build_model().unwrap(); // parses all formulas, incl. Aizawa's `^`
-        for start in probe_starts {
+        let range = &descriptor.initial_state;
+        let mut starts = Vec::new();
+        for &x in &[range.x.min, range.x.max] {
+            for &y in &[range.y.min, range.y.max] {
+                for &z in &[range.z.min, range.z.max] {
+                    starts.push(State::new(x, y, z));
+                }
+            }
+        }
+        starts.push(State::new(
+            (range.x.min + range.x.max) / 2.0,
+            (range.y.min + range.y.max) / 2.0,
+            (range.z.min + range.z.max) / 2.0,
+        ));
+        for start in starts {
             let mut engine = AttractorEngine::new(
                 model.clone(),
                 start,
