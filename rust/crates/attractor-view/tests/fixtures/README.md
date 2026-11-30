@@ -6,7 +6,13 @@ and `TraceRenderer`:
 | Section | Contents | Rust test | Agreement |
 | --- | --- | --- | --- |
 | `camera` | fourteen `SCNNode` positions of the orbit camera around a fixed nine-point trace (azimuth `0.7`, elevation `π/5`, `dt = 1/60`, rotation speed `0.35`) | `tests/view_fixtures.rs` | bit-identical |
-| `trail` | the exact `SCNGeometry` position/color/index buffers for five cases: `trail` at offset `0.0` and `0.3`, `age`, `depth` and `spatial` at `0.3` | `tests/view_fixtures.rs` | bit-identical |
+| `trail` | the exact `SCNGeometry` position/color/index buffers for five cases: `trail` at offset `0.0` and `0.3`, `age`, `depth` and `spatial` at `0.3` | `tests/view_fixtures.rs` | bit-identical, except `age` (see below) |
+
+The `age` case is retained for provenance but is no longer asserted: the Rust
+`age` mode deliberately diverges from the oracle. The oracle wraps a monotonic
+brightness ramp modulo 1, so the gradient cuts a hard seam that sweeps backwards
+along the trail; the Rust mode is a static tail-to-head fade with no offset and
+no seam. Its behavior is pinned in `tests/trail.rs`.
 
 Numbers are stored with `%.17g`, so they round-trip exactly. Positions and
 colors are `Float32` values read back from `SCNGeometrySource`; the camera

@@ -11,7 +11,7 @@ file, and commit atomically.
 
 - Branch: `main`
 - Last completed iteration: **I18 — search metadata** (2026-11-30)
-- Last completed change: **I18 — search metadata** (2026-11-30)
+- Last completed change: **I19 — grayscale age fade** (2026-11-30)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -187,6 +187,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I16 — social preview card (done; 2026-11-29)
 - [x] I17 — post-port review pass (done; 2026-11-30)
 - [x] I18 — search metadata (done; 2026-11-30)
+- [x] I19 — grayscale age fade (done; 2026-11-30)
 
 ## Swift oracle
 
@@ -1110,3 +1111,25 @@ plain `git checkout` of the tag is enough.
   browser CI job is the gate because Chromium cannot start in the agent
   sandbox. External follow-ups stay with the owner: Search Console
   verification and sitemap submission, and backlinks.
+- **I19 grayscale age fade (2026-11-30)**: the `age` color mode no longer
+  applies the animated `trail_color_speed` offset. The oracle computed
+  `(index/count + offset) % 1` on a monotonic brightness ramp, so the modulo
+  cut a hard bright-to-dark seam; because the offset advances, that seam (and
+  the dark newest-end cap it bounds) swept from the head toward the tail while
+  the head moved forward. Hue-cycling modes hide the same wrap because hue is
+  periodic, which is why the artifact only showed in grayscale. Ruling: the
+  oracle is no longer authoritative (the project is Rust-only now), so `age`
+  became a static tail-to-head fade — older darker, newer brighter, no offset,
+  no seam. The oldest point is pure black (`AGE_FLOOR = 0.0`), so the tail
+  dissolves into the black background instead of ending in visible gray. `TraceColorMode::Age` and `TraceColorMode::Spatial` are now the two
+  static modes; `trail` and `depth` still animate. Changes: the `age` branch in
+  `crates/attractor-view/src/trail.rs`, the `build` docstring, and
+  `tests/trail.rs` (`the_age_mode_ignores_the_animated_offset` and
+  `the_age_mode_fades_monotonically_from_tail_to_head`; `Age` removed from
+  `animated_modes_respond_to_the_offset`). The oracle fixture keeps its `age`
+  case for provenance but `tests/view_fixtures.rs` skips it, with the
+  divergence documented in `tests/fixtures/README.md`; the fixture data itself
+  was not edited. Deferred: neither `trail` nor `depth` exposes a direction
+  control, so their hue waves still travel tail-ward — acceptable because the
+  periodicity makes the direction unreadable, but a signed offset is the
+  obvious knob if that ever changes.

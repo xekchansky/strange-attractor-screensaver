@@ -11,7 +11,8 @@ use serde::{Deserialize, Serialize};
 pub enum TraceColorMode {
     /// Rainbow gradient along the trace (position of the point in the trail).
     Trail,
-    /// Grayscale fade: older points darker, newer points brighter.
+    /// Grayscale fade from black (oldest) to white (newest), so the tail
+    /// blends into the black background.
     Age,
     /// Color by the point's distance from the camera.
     Depth,

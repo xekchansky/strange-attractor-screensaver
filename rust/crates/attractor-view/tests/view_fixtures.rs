@@ -2,7 +2,10 @@
 //!
 //! `tests/fixtures/view_fixtures.json` records the `CameraController`'s
 //! `SCNNode` positions over fourteen frames and the exact `SCNGeometry`
-//! buffers `TraceRenderer` builds for every color mode. The generator lives in
+//! buffers `TraceRenderer` builds for the color modes that still match the
+//! oracle. The `age` case is kept for provenance but skipped: the Rust mode
+//! deliberately diverges (it is a static tail-to-head fade) and its behavior
+//! is pinned in `tests/trail.rs`. The generator lives in
 //! `Render/Tests/AttractorRenderTests/ViewFixtureDumpTests.swift`; see
 //! `tests/fixtures/README.md` for the command that reproduces it.
 
@@ -154,6 +157,12 @@ fn the_trail_reproduces_the_swift_geometry_buffers() {
     let mut builder = TrailBuilder::new();
 
     for case in &fixture.trail.cases {
+        if case.mode == "age" {
+            // Retained in the fixture for provenance, but the Rust `age` mode
+            // now intentionally deviates from the oracle: a static tail-to-head
+            // fade without the animated offset. `tests/trail.rs` pins it.
+            continue;
+        }
         let geometry = builder.build(
             &trace,
             number(&case.color_offset),

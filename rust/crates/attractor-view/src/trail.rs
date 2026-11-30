@@ -97,8 +97,9 @@ impl TrailBuilder {
     /// Default budget for very long trails. Trails at or below this many
     /// points are drawn untouched; longer ones are uniformly subsampled.
     pub const DEFAULT_BUDGET: usize = 16_384;
-    /// Brightness of the oldest point in the `age` mode.
-    const AGE_FLOOR: f64 = 0.15;
+    /// Brightness of the oldest point in the `age` mode. Pure black so the
+    /// tail blends into the background.
+    const AGE_FLOOR: f64 = 0.0;
     /// Brightness of the newest point in the `age` mode.
     const AGE_CEILING: f64 = 1.0;
     /// Saturation shared by the hue-based modes.
@@ -142,7 +143,10 @@ impl TrailBuilder {
     /// Build a ribbon from `trace`, colored by `mode`.
     ///
     /// `color_offset` is a value in `[0, 1)` shifting the color ramp; advance
-    /// it by the trail color speed every frame to animate the gradient.
+    /// it by the trail color speed every frame to animate the gradient. Only
+    /// the hue-cycling modes ([`TraceColorMode::Trail`] and
+    /// [`TraceColorMode::Depth`]) use it; [`TraceColorMode::Age`] and
+    /// [`TraceColorMode::Spatial`] are static.
     /// `camera_position` is the current camera position, used by
     /// [`TraceColorMode::Depth`] and to orient the ribbon toward the viewer.
     ///
@@ -234,8 +238,10 @@ impl TrailBuilder {
                 }
                 TraceColorMode::Age => {
                     // Older points (small index) are darker, newer ones
-                    // brighter; the offset advances a brightness wave.
-                    let ramp = (index as f64 / total + color_offset) % 1.0;
+                    // brighter. Deliberately no color offset: a monotonic
+                    // brightness ramp cannot wrap without cutting a hard seam,
+                    // and that seam would sweep backwards along the trail.
+                    let ramp = index as f64 / total;
                     let value = Self::AGE_FLOOR + (Self::AGE_CEILING - Self::AGE_FLOOR) * ramp;
                     Rgb::new(value as f32, value as f32, value as f32)
                 }

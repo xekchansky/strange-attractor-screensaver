@@ -180,14 +180,54 @@ fn animated_modes_respond_to_the_offset() {
     let states: Vec<State> = (0..12).map(long_state).collect();
     let trace = trace_from(&states);
     let mut builder = TrailBuilder::new();
-    for mode in [
-        TraceColorMode::Trail,
-        TraceColorMode::Age,
-        TraceColorMode::Depth,
-    ] {
+    for mode in [TraceColorMode::Trail, TraceColorMode::Depth] {
         let before = builder.build(&trace, 0.0, mode, CAMERA).colors().to_vec();
         let after = builder.build(&trace, 0.4, mode, CAMERA).colors().to_vec();
         assert_ne!(before, after, "{mode:?} should animate");
+    }
+}
+
+#[test]
+fn the_age_mode_ignores_the_animated_offset() {
+    let states: Vec<State> = (0..12).map(long_state).collect();
+    let trace = trace_from(&states);
+    let mut builder = TrailBuilder::new();
+    let still = builder
+        .build(&trace, 0.0, TraceColorMode::Age, CAMERA)
+        .colors()
+        .to_vec();
+    let shifted = builder
+        .build(&trace, 0.7, TraceColorMode::Age, CAMERA)
+        .colors()
+        .to_vec();
+    assert_eq!(still, shifted);
+}
+
+#[test]
+fn the_age_mode_fades_monotonically_from_tail_to_head() {
+    let states: Vec<State> = (0..12).map(long_state).collect();
+    let trace = trace_from(&states);
+    let count = states.len() as f64;
+    let mut builder = TrailBuilder::new();
+    // A non-zero offset must not introduce a wrap-around seam.
+    let geometry = builder.build(&trace, 0.5, TraceColorMode::Age, CAMERA);
+    let colors = geometry.colors();
+
+    // Full black-to-white ramp: the oldest point is pure black so the tail
+    // blends into the black background.
+    assert_eq!(colors[0].r, 0.0, "the oldest point must be black");
+    let mut previous = -1.0_f64;
+    for point in 0..geometry.point_count() {
+        let expected = (point as f64 / count) as f32;
+        let value = f64::from(colors[point * 2].r);
+        assert_eq!(value, f64::from(expected), "point {point} brightness");
+        assert_eq!(colors[point * 2].r, colors[point * 2].g);
+        assert_eq!(colors[point * 2].r, colors[point * 2].b);
+        assert!(
+            value > previous,
+            "point {point}: {value} is not brighter than the previous {previous}"
+        );
+        previous = value;
     }
 }
 
