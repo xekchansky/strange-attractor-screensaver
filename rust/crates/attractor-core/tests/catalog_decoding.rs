@@ -196,6 +196,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "liu_chen",
             "tsucs2",
             "nose_hoover",
+            "tsucs1",
         ]
     );
 
@@ -227,6 +228,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Liu Chen",
             "TSUCS2",
             "Nose–Hoover",
+            "TSUCS1",
         ]
     );
 

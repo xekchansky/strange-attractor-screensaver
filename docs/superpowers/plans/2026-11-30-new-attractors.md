@@ -566,7 +566,7 @@ human partner.
     "simulationSpeed": { "min": 1.0, "max": 3.0 },
     "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
     "trailColorSpeed": { "min": 0.05, "max": 0.3 },
-    "trailLength": { "min": 8000, "max": 20000 }
+    "trailLength": { "min": 80000, "max": 160000 }
   }
 }
 ```
