@@ -423,5 +423,33 @@
       "trailColorSpeed": { "min": 0.05, "max": 0.3 },
       "trailLength": { "min": 20000, "max": 40000 }
     }
+  },
+  {
+    "id": "liu_chen",
+    "name": "Liu Chen",
+    "dx": "a * y + b * x + c * y * z",
+    "dy": "d * y - z + e * x * z",
+    "dz": "f * z + g * x * y",
+    "parameters": [
+      { "name": "a", "min": 2.3, "max": 2.5 },
+      { "name": "b", "min": -3.9, "max": -3.66 },
+      { "name": "c", "min": 13.5, "max": 14.5 },
+      { "name": "d", "min": -11.3, "max": -10.7 },
+      { "name": "e", "min": 3.8, "max": 4.2 },
+      { "name": "f", "min": 5.4, "max": 5.8 },
+      { "name": "g", "min": -1.05, "max": -0.95 }
+    ],
+    "initialState": {
+      "x": { "min": -1.0, "max": 1.0 },
+      "y": { "min": -1.0, "max": 1.0 },
+      "z": { "min": -1.0, "max": 1.0 }
+    },
+    "simulation": {
+      "stepSize": { "min": 0.0002, "max": 0.0003 },
+      "simulationSpeed": { "min": 1.0, "max": 3.0 },
+      "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
+      "trailColorSpeed": { "min": 0.05, "max": 0.3 },
+      "trailLength": { "min": 80000, "max": 160000 }
+    }
   }
 ]
