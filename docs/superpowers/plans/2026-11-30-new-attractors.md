@@ -480,7 +480,7 @@ human partner.
   "id": "tsucs2",
   "name": "TSUCS2",
   "dx": "a * (y - x) + d * x * z",
-  "dy": "b * x * x - x * z + f * y",
+  "dy": "b * x - x * z + f * y",
   "dz": "c * z + x * y - e * x * x",
   "parameters": [
     { "name": "a", "min": 38.0, "max": 42.0 },
@@ -496,11 +496,11 @@ human partner.
     "z": { "min": -1.0, "max": 1.0 }
   },
   "simulation": {
-    "stepSize": { "min": 0.001, "max": 0.003 },
+    "stepSize": { "min": 0.0002, "max": 0.0005 },
     "simulationSpeed": { "min": 1.0, "max": 3.0 },
     "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
     "trailColorSpeed": { "min": 0.05, "max": 0.3 },
-    "trailLength": { "min": 8000, "max": 20000 }
+    "trailLength": { "min": 80000, "max": 160000 }
   }
 }
 ```

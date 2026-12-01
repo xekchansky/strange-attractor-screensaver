@@ -194,6 +194,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "hadley",
             "dequan_li",
             "liu_chen",
+            "tsucs2",
         ]
     );
 
@@ -223,6 +224,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Hadley",
             "Dequan Li",
             "Liu Chen",
+            "TSUCS2",
         ]
     );
 

@@ -14,7 +14,7 @@ wgpu для macOS, Windows, Linux, Android и браузера.
 
 ![Aizawa attractor animation](docs/images/strange-attractor-aizawa-screensaver-animation.gif)
 
-Every launch picks a **random attractor** from a catalog of 19 classic chaotic
+Every launch picks a **random attractor** from a catalog of 20 classic chaotic
 systems, randomizes its parameters and camera, and draws the trajectory as a
 glowing gradient trail. The live formulas and parameter values are displayed in
 the corner — a screen saver that is also a small piece of mathematical art.
@@ -114,9 +114,9 @@ player per visible surface.
 
 ## Features
 
-- **19 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
+- **20 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
   Halvorsen, Moore–Spiegel, Rucklidge, Arneodo, Bouali, Chen–Lee, Hadley,
-  Dequan Li, Liu Chen and the Sprott family (see
+  Dequan Li, Liu Chen, TSUCS2 and the Sprott family (see
   [the catalog](#the-attractor-catalog)).
 - **One engine, five shells** — the same Rust core and `wgpu` renderer draw the
   macOS `.saver`, the Windows `.scr`, the Linux hack, the Android wallpaper and
@@ -160,6 +160,7 @@ player per visible surface.
 | **Hadley** | `dx = −y² − z² − ax + af`<br>`dy = xy − bxz − y + g`<br>`dz = bxy + xz − z` | a, b, f, g | ![Hadley](docs/images/attractor-hadley-simulation.png) |
 | **Dequan Li** | `dx = a(y − x) + dxz`<br>`dy = px + gy − xz`<br>`dz = bz + xy − ex²` | a, b, d, e, p, g | ![Dequan Li](docs/images/attractor-dequan_li-simulation.png) |
 | **Liu Chen** | `dx = ay + bx + cyz`<br>`dy = d·y − z + exz`<br>`dz = fz + gxy` | a, b, c, d, e, f, g | ![Liu Chen](docs/images/attractor-liu_chen-simulation.png) |
+| **TSUCS2** | `dx = a(y − x) + dxz`<br>`dy = bx − xz + fy`<br>`dz = cz + xy − ex²` | a, b, c, d, e, f | ![TSUCS2](docs/images/attractor-tsucs2-simulation.png) |
 
 Each attractor's parameters and simulation hyperparameters (step size, trail
 length, camera speed, color cycle speed) are randomized within curated ranges
