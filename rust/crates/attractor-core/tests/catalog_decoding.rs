@@ -190,6 +190,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "rucklidge",
             "arneodo",
             "bouali",
+            "chen_lee",
         ]
     );
 
@@ -215,6 +216,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Rucklidge",
             "Arneodo",
             "Bouali",
+            "Chen–Lee",
         ]
     );
 
