@@ -14,7 +14,7 @@ wgpu для macOS, Windows, Linux, Android и браузера.
 
 ![Aizawa attractor animation](docs/images/strange-attractor-aizawa-screensaver-animation.gif)
 
-Every launch picks a **random attractor** from a catalog of 17 classic chaotic
+Every launch picks a **random attractor** from a catalog of 18 classic chaotic
 systems, randomizes its parameters and camera, and draws the trajectory as a
 glowing gradient trail. The live formulas and parameter values are displayed in
 the corner — a screen saver that is also a small piece of mathematical art.
@@ -114,9 +114,9 @@ player per visible surface.
 
 ## Features
 
-- **17 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
-  Halvorsen, Moore–Spiegel, Rucklidge, Arneodo, Bouali, Chen–Lee, Hadley and the
-  Sprott family (see
+- **18 strange attractors** — Lorenz, Aizawa, Rössler, Thomas, Chen, Lü, Chua,
+  Halvorsen, Moore–Spiegel, Rucklidge, Arneodo, Bouali, Chen–Lee, Hadley,
+  Dequan Li and the Sprott family (see
   [the catalog](#the-attractor-catalog)).
 - **One engine, five shells** — the same Rust core and `wgpu` renderer draw the
   macOS `.saver`, the Windows `.scr`, the Linux hack, the Android wallpaper and
@@ -158,6 +158,7 @@ player per visible surface.
 | **Bouali** | `dx = x(a − y) + αz`<br>`dy = −y(b − x²)`<br>`dz = −x(c − sz) − βz` | a, b, α, β, c, s | ![Bouali](docs/images/attractor-bouali-simulation.png) |
 | **Chen–Lee** | `dx = ax − yz`<br>`dy = by + xz`<br>`dz = cz + xy` | a, b, c | ![Chen–Lee](docs/images/attractor-chen_lee-simulation.png) |
 | **Hadley** | `dx = −y² − z² − ax + af`<br>`dy = xy − bxz − y + g`<br>`dz = bxy + xz − z` | a, b, f, g | ![Hadley](docs/images/attractor-hadley-simulation.png) |
+| **Dequan Li** | `dx = a(y − x) + dxz`<br>`dy = px + gy − xz`<br>`dz = bz + xy − ex²` | a, b, d, e, p, g | ![Dequan Li](docs/images/attractor-dequan_li-simulation.png) |
 
 Each attractor's parameters and simulation hyperparameters (step size, trail
 length, camera speed, color cycle speed) are randomized within curated ranges

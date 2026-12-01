@@ -192,6 +192,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "bouali",
             "chen_lee",
             "hadley",
+            "dequan_li",
         ]
     );
 
@@ -219,6 +220,7 @@ fn bundled_catalog_contains_the_expected_attractors() {
             "Bouali",
             "Chen–Lee",
             "Hadley",
+            "Dequan Li",
         ]
     );
 
