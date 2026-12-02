@@ -14,8 +14,20 @@ use attractor_core::{
 const STEPS: usize = 12_000;
 /// Deterministic seeds, so the tests never flake.
 const SEEDS: u64 = 4;
+/// Default seeds for the manual monitor diagnostic.
+const DIAGNOSTIC_SEEDS: usize = 4;
+/// Default steps for the manual monitor diagnostic.
+const DIAGNOSTIC_STEPS: usize = 12_000;
 /// Same divergence ceiling the runtime monitor uses.
 const LIMIT: f64 = 1e6;
+
+/// Parse a positive diagnostic override, falling back to `default` when the
+/// variable is absent, unparsable or zero.
+fn diagnostic_limit(raw: Option<&str>, default: usize) -> usize {
+    raw.and_then(|value| value.parse().ok())
+        .filter(|value| *value > 0)
+        .unwrap_or(default)
+}
 
 fn selection(descriptor: &AttractorDescriptor, seed: u64) -> AttractorSelection {
     let mut rng = SplitMix64::new(seed);
@@ -79,20 +91,43 @@ fn every_bundled_attractor_stays_finite_across_sampled_parameters() {
     );
 }
 
-/// Manual chaos tuning: run with
-/// `cargo test -p attractor-core --test catalog_health -- --ignored --nocapture`
-/// and require the newly added id to be absent from the report. Legacy ids may
-/// appear: their ranges ship with non-chaotic islands by design.
+/// Manual chaos tuning. The defaults (4 seeds × 12k steps) are a quick smoke
+/// check; the ranges for the 2026-12 catalog expansion were tuned with
+///
+/// ```text
+/// ATTRACTOR_HEALTH_SEEDS=256 ATTRACTOR_HEALTH_STEPS=300000 \
+///   cargo test -p attractor-core --test catalog_health -- --ignored --nocapture
+/// ```
+///
+/// Re-run at that depth for any future range or step edit. Require the newly
+/// added id to be absent from the report. Legacy ids may appear: their ranges
+/// ship with non-chaotic islands by design.
+#[test]
+fn diagnostic_limits_fall_back_to_the_defaults() {
+    assert_eq!(diagnostic_limit(None, 4), 4);
+    assert_eq!(diagnostic_limit(Some("256"), 4), 256);
+    assert_eq!(diagnostic_limit(Some("nope"), 4), 4);
+    assert_eq!(diagnostic_limit(Some("0"), 4), 4);
+}
+
 #[test]
 #[ignore = "manual chaos tuning; legacy ranges contain non-chaotic islands"]
 fn report_runs_the_monitor_rejects() {
+    let seeds = diagnostic_limit(
+        std::env::var("ATTRACTOR_HEALTH_SEEDS").ok().as_deref(),
+        DIAGNOSTIC_SEEDS,
+    ) as u64;
+    let steps = diagnostic_limit(
+        std::env::var("ATTRACTOR_HEALTH_STEPS").ok().as_deref(),
+        DIAGNOSTIC_STEPS,
+    );
     let descriptors = catalog::bundled().expect("the embedded catalog decodes");
     for descriptor in &descriptors {
-        for seed in 0..SEEDS {
+        for seed in 0..seeds {
             let selection = selection(descriptor, seed);
             let mut engine = engine(&selection);
             let mut monitor = SimulationHealthMonitor::default();
-            for step in 0..STEPS {
+            for step in 0..steps {
                 let state = match engine.advance() {
                     Ok(state) => state,
                     Err(error) => {

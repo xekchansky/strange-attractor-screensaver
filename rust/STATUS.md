@@ -197,7 +197,10 @@ and I11 add them back against `attractor-wasm` and the Android shell.
   Hadley, Dequan Li, Liu Chen, TSUCS2, Nose–Hoover), TSUCS2's `dy` was
   corrected from `b·x²` to the canonical `b·x`, and Hadley's initial state
   was pinned to `[0.05, 0.15]³` because the `[-1,1]³` cube reaches a
-  coexisting limit cycle. No attractor was dropped.
+  coexisting limit cycle. No attractor was dropped. The permanent monitor
+  gate stays at 4 seeds × 12k steps; the deep 256-seed × 300k-step tuning
+  run is documented in `catalog_health.rs` and must be repeated for any
+  future range or step edit.
 
 ## Swift oracle
 
