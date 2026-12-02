@@ -200,7 +200,10 @@ and I11 add them back against `attractor-wasm` and the Android shell.
   coexisting limit cycle. No attractor was dropped. The permanent monitor
   gate stays at 4 seeds × 12k steps; the deep 256-seed × 300k-step tuning
   run is documented in `catalog_health.rs` and must be repeated for any
-  future range or step edit.
+  future range or step edit. Dequan Li and TSUCS2 are the same system up to
+  renamed constants, so their admissible pools were split into complementary
+  halves (Dequan Li compact/asymmetric, TSUCS2 large/symmetric) to keep the
+  two catalog entries visually distinct.
 
 ## Swift oracle
 

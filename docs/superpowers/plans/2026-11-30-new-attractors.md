@@ -411,9 +411,9 @@ human partner.
   "dz": "b * z + x * y - e * x * x",
   "parameters": [
     { "name": "a", "min": 38.0, "max": 42.0 },
-    { "name": "b", "min": 1.75, "max": 1.92 },
-    { "name": "d", "min": 0.15, "max": 0.17 },
-    { "name": "e", "min": 0.62, "max": 0.68 },
+    { "name": "b", "min": 1.75, "max": 1.835 },
+    { "name": "d", "min": 0.15, "max": 0.16 },
+    { "name": "e", "min": 0.62, "max": 0.65 },
     { "name": "p", "min": 52.0, "max": 58.0 },
     { "name": "g", "min": 19.0, "max": 21.0 }
   ],
@@ -423,7 +423,7 @@ human partner.
     "z": { "min": -1.0, "max": 1.0 }
   },
   "simulation": {
-    "stepSize": { "min": 0.0004, "max": 0.0008 },
+    "stepSize": { "min": 0.0004, "max": 0.0007 },
     "simulationSpeed": { "min": 1.0, "max": 3.0 },
     "cameraRotationSpeed": { "min": 0.1, "max": 0.4 },
     "trailColorSpeed": { "min": 0.05, "max": 0.3 },
@@ -485,9 +485,9 @@ human partner.
   "parameters": [
     { "name": "a", "min": 38.0, "max": 42.0 },
     { "name": "b", "min": 52.0, "max": 58.0 },
-    { "name": "c", "min": 1.74, "max": 1.92 },
-    { "name": "d", "min": 0.15, "max": 0.17 },
-    { "name": "e", "min": 0.62, "max": 0.68 },
+    { "name": "c", "min": 1.835, "max": 1.92 },
+    { "name": "d", "min": 0.16, "max": 0.17 },
+    { "name": "e", "min": 0.65, "max": 0.68 },
     { "name": "f", "min": 19.0, "max": 21.0 }
   ],
   "initialState": {
