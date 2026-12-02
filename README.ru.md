@@ -113,7 +113,7 @@ attractor-linux-saver --fullscreen      # Wayland или любой лаунче
 
 - **22 странных аттрактора** — Лоренц, Айзава, Рёсслер, Томас, Чен, Лу, Чуа,
   Халворсен, Мур–Шпигель, Раклидж, Арнеодо, Буали, Чен–Ли, Хэдли, Дэцюань Ли,
-  Лю Чен, TSUCS2, Нозе–Хувер, TSUCS1 и семейство Спротта (см.
+  Лю Чен, TSUCS2, Нозе–Гувер, TSUCS1 и семейство Спротта (см.
   [каталог](#каталог-аттракторов)).
 - **Один движок, пять оболочек** — один и тот же Rust-core и рендерер на `wgpu`
   рисуют macOS `.saver`, Windows `.scr`, Linux-hack, Android-обои и браузерное
@@ -159,7 +159,7 @@ attractor-linux-saver --fullscreen      # Wayland или любой лаунче
 | **Дэцюань Ли** | `dx = a(y − x) + dxz`<br>`dy = px + gy − xz`<br>`dz = bz + xy − ex²` | a, b, d, e, p, g | ![Дэцюань Ли](docs/images/attractor-dequan_li-simulation.png) |
 | **Лю Чен** | `dx = ay + bx + cyz`<br>`dy = d·y − z + exz`<br>`dz = fz + gxy` | a, b, c, d, e, f, g | ![Лю Чен](docs/images/attractor-liu_chen-simulation.png) |
 | **TSUCS2** | `dx = a(y − x) + dxz`<br>`dy = bx − xz + fy`<br>`dz = cz + xy − ex²` | a, b, c, d, e, f | ![TSUCS2](docs/images/attractor-tsucs2-simulation.png) |
-| **Нозе–Хувер** | `dx = y`<br>`dy = −x + yz`<br>`dz = a − y²` | a | ![Нозе–Хувер](docs/images/attractor-nose_hoover-simulation.png) |
+| **Нозе–Гувер** | `dx = y`<br>`dy = −x + yz`<br>`dz = a − y²` | a | ![Нозе–Гувер](docs/images/attractor-nose_hoover-simulation.png) |
 | **TSUCS1** | `dx = a(y − x) + dxz`<br>`dy = fy − xz`<br>`dz = cz + xy − ex²` | a, c, d, e, f | ![TSUCS1](docs/images/attractor-tsucs1-simulation.png) |
 
 Параметры и гиперпараметры симуляции (шаг интегрирования, длина трейла,
