@@ -10,8 +10,8 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I18 — search metadata** (2026-11-30)
-- Last completed change: **I19 — grayscale age fade** (2026-11-30)
+- Last completed iteration: **I20 — expanded attractor catalog** (2026-12-01)
+- Last completed change: **I20 — expanded attractor catalog** (2026-12-01)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -188,6 +188,16 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I17 — post-port review pass (done; 2026-11-30)
 - [x] I18 — search metadata (done; 2026-11-30)
 - [x] I19 — grayscale age fade (done; 2026-11-30)
+- [x] I20 — expanded attractor catalog (done; 2026-12-01). Added Rucklidge,
+  Arneodo, Bouali, Chen–Lee, Hadley, Dequan Li, Liu Chen, TSUCS2,
+  Nose–Hoover and TSUCS1; pinned the oracle fixtures to a frozen reference
+  catalog and added a sampled health sweep. Every new entry passed a
+  256-seed × 200–300k-step monitor scan; ranges were narrowed where coarse
+  steps produced spurious `Periodic` verdicts (Arneodo, Bouali, Chen–Lee,
+  Hadley, Dequan Li, Liu Chen, TSUCS2, Nose–Hoover), TSUCS2's `dy` was
+  corrected from `b·x²` to the canonical `b·x`, and Hadley's initial state
+  was pinned to `[0.05, 0.15]³` because the `[-1,1]³` cube reaches a
+  coexisting limit cycle. No attractor was dropped.
 
 ## Swift oracle
 

@@ -18,7 +18,7 @@ mkdir -p "$OUT/screenshots" "$OUT/aizawa-frames"
 
 # Override with e.g. ATTRACTORS="thomas chua" ./docs/capture_all.sh <bin> <out>
 # to re-capture only the failed set.
-ATTRACTORS=${ATTRACTORS:-lorenz rossler thomas chen aizawa lu chua sprott_a sprott_b sprott_c halvorsen moore_spiegel}
+ATTRACTORS=${ATTRACTORS:-lorenz rossler thomas chen aizawa lu chua sprott_a sprott_b sprott_c halvorsen moore_spiegel rucklidge arneodo bouali chen_lee hadley dequan_li liu_chen tsucs2 nose_hoover tsucs1}
 
 # The seed pins the values a case does not spell out (unpinned parameters,
 # hyperparameters and the initial state), so the documentation baseline is
