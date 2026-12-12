@@ -196,7 +196,13 @@ function rangeStep(key, field) {
   if (key === "trail") {
     return String(Math.max(1, Math.round(span / 100)));
   }
-  return String(span / 100);
+  if (!(span > 0)) {
+    return "any";
+  }
+  // A decimal step (a hundredth of the range's magnitude) keeps slider values
+  // round and exactly representable, e.g. 0.01 for [24, 30] so 25 is exact.
+  const magnitude = 10 ** Math.floor(Math.log10(span));
+  return String(magnitude / 100);
 }
 
 let settingsView = null;
@@ -261,6 +267,7 @@ function renderSettings() {
   }
   const mode = controls.color_mode;
   settingsView.modeSelect.value = mode.value === mode.base ? "" : mode.value;
+  settingsView.modeSelect.dataset.base = mode.base;
   for (const [key, input] of Object.entries(settingsView.ranges)) {
     const field = controls.settings[key];
     input.min = field.min;
@@ -306,13 +313,27 @@ function buildParameters() {
     const number = document.createElement("input");
     number.type = "number";
     number.step = "any";
-    number.addEventListener("change", () => {
+    let numberTimer = null;
+    const applyNumber = () => {
+      if (number.value === "") {
+        return;
+      }
       const value = Number(number.value);
       if (!Number.isFinite(value)) {
         number.value = String(parameterValue(parameter.name));
         return;
       }
       apply({ parameters: { [parameter.name]: value }, health: false });
+    };
+    // Apply while typing, but only after a short pause, so an intermediate
+    // "1" in "1e9" does not become the value. Blur or Enter applies at once.
+    number.addEventListener("input", () => {
+      clearTimeout(numberTimer);
+      numberTimer = setTimeout(applyNumber, 200);
+    });
+    number.addEventListener("change", () => {
+      clearTimeout(numberTimer);
+      applyNumber();
     });
 
     label.append(range, number);

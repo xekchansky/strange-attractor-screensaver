@@ -221,8 +221,11 @@ test("the panel changes the colour mode and the URL", async ({ page }) => {
   await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
   await waitForFrames(page, errors);
   await openDrawer(page);
-  await page.locator("#visual-fields select").selectOption("age");
-  await expect(page).toHaveURL(/mode=age/);
+  const mode = page.locator("#visual-fields select");
+  const base = await mode.getAttribute("data-base");
+  const target = base === "spatial" ? "depth" : "spatial";
+  await mode.selectOption(target);
+  await expect(page).toHaveURL(new RegExp(`mode=${target}`));
   await expect(page).not.toHaveURL(/health=0/);
   await waitForFrames(page, errors, 20);
   expect(errors).toEqual([]);
