@@ -1,27 +1,27 @@
 //! One display: a player and the swap chain it presents into.
 //!
-//! Both Linux backends — the xscreensaver hack and the winit fullscreen
-//! runner — own one [`Display`] per surface and drive it with [`Display::draw`]
-//! on a 60 Hz cadence. The simulation, camera, ribbon and overlay stay inside
-//! `attractor-player`; this type only wires them to a window and a swap chain,
-//! exactly as the Windows shell does.
+//! Every shell owns one [`Display`] per surface and drives it with
+//! [`Display::draw`] on a 60 Hz cadence. The simulation, camera, ribbon and
+//! overlay stay inside `attractor-player`; this type only wires them to a swap
+//! chain, which the platform shells create from their own window handles.
 
 use std::error::Error;
 use std::fmt;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use attractor_core::{AttractorDescriptor, SplitMix64};
 use attractor_gpu::{GpuContext, SurfaceTarget};
 use attractor_player::{Player, PlayerOptions};
-use attractor_shell::{Settings, selection};
+
+use crate::selection;
+use crate::settings::Settings;
 
 /// A failure while creating or driving a display.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SessionError {
+pub struct DisplayError {
     message: String,
 }
 
-impl SessionError {
+impl DisplayError {
     /// Build an error with a human-readable message.
     pub fn new(message: impl Into<String>) -> Self {
         Self {
@@ -30,13 +30,13 @@ impl SessionError {
     }
 }
 
-impl fmt::Display for SessionError {
+impl fmt::Display for DisplayError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.message)
     }
 }
 
-impl Error for SessionError {}
+impl Error for DisplayError {}
 
 /// One display's player and swap chain.
 pub struct Display {
@@ -60,13 +60,13 @@ impl Display {
         settings: &Settings,
         catalog: &[AttractorDescriptor],
         seed: u64,
-    ) -> Result<Self, SessionError> {
+    ) -> Result<Self, DisplayError> {
         if width == 0 || height == 0 {
-            return Err(SessionError::new("a display has no pixels"));
+            return Err(DisplayError::new("a display has no pixels"));
         }
         let mut rng = SplitMix64::new(seed);
         let selection = selection::choose(settings, catalog, &mut rng)
-            .map_err(|error| SessionError::new(error.to_string()))?;
+            .map_err(|error| DisplayError::new(error.to_string()))?;
         let options = PlayerOptions {
             width,
             height,
@@ -74,7 +74,7 @@ impl Display {
             ..PlayerOptions::default()
         };
         let player = Player::new(selection, catalog.to_vec(), options, rng)
-            .map_err(|error| SessionError::new(error.to_string()))?;
+            .map_err(|error| DisplayError::new(error.to_string()))?;
         Ok(Self {
             player,
             target,
@@ -125,41 +125,13 @@ impl Display {
     }
 }
 
-/// A seed that differs between launches, so every start picks a new attractor.
-pub fn time_seed() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u64)
-        .unwrap_or(0x5EED)
-}
-
-/// The seed of one display in a multi-monitor session.
-///
-/// Mixing the display index keeps every monitor on a different attractor
-/// while one launch stays a single seed.
-pub fn seed_for(seed: u64, index: usize) -> u64 {
-    seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn every_display_gets_a_different_seed() {
-        let seed = 42;
-        let seeds: Vec<u64> = (0..4).map(|index| seed_for(seed, index)).collect();
-        assert_eq!(seeds[0], seed);
-        for (index, first) in seeds.iter().enumerate() {
-            for second in seeds.iter().skip(index + 1) {
-                assert_ne!(first, second);
-            }
-        }
-    }
-
-    #[test]
-    fn a_display_seed_is_stable() {
-        assert_eq!(seed_for(42, 2), seed_for(42, 2));
-        assert_eq!(seed_for(42, 1), 42 ^ 0x9E37_79B9_7F4A_7C15);
+    fn a_display_error_carries_its_message() {
+        let error = DisplayError::new("a display has no pixels");
+        assert_eq!(error.to_string(), "a display has no pixels");
     }
 }

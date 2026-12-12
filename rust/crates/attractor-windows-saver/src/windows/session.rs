@@ -7,11 +7,10 @@
 //! overlay stay inside `attractor-player`.
 
 use std::cell::RefCell;
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::Instant;
 
-use attractor_core::{AttractorDescriptor, SplitMix64};
+use attractor_core::AttractorDescriptor;
 use attractor_gpu::{GpuContext, SurfaceTarget};
-use attractor_player::{Player, PlayerOptions};
 use windows_sys::Win32::Foundation::{FALSE, HWND, LPARAM, LRESULT, RECT, TRUE, WPARAM};
 use windows_sys::Win32::UI::HiDpi::GetDpiForWindow;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus;
@@ -30,7 +29,9 @@ use super::{
 use crate::args::WindowHandle;
 use crate::text::wide;
 use attractor_shell::Settings;
+use attractor_shell::display::Display;
 use attractor_shell::input::{self, InputEvent};
+use attractor_shell::seed::{seed_for, time_seed};
 use attractor_shell::selection;
 
 /// Identifier of the one process timer that drives every display.
@@ -45,21 +46,17 @@ thread_local! {
     static SESSION: RefCell<Option<Session>> = const { RefCell::new(None) };
 }
 
-/// One display: its window, player and swap chain.
-struct Display {
+/// One display: its window and the shared player/swap-chain pair.
+struct WindowDisplay {
     hwnd: HWND,
-    player: Player,
-    target: SurfaceTarget,
-    width: u32,
-    height: u32,
     overlay_scale: f32,
-    reporting_failure: bool,
+    display: Display,
 }
 
 /// Everything a running message loop owns.
 struct Session {
     // Declared before the device so players and swap chains drop first.
-    displays: Vec<Display>,
+    displays: Vec<WindowDisplay>,
     context: GpuContext,
     started: Instant,
     last_frame: Instant,
@@ -190,8 +187,8 @@ fn run_session(
 
     let mut displays = Vec::with_capacity(windows.len());
     for (index, (hwnd, width, height)) in windows.iter().enumerate() {
-        let display_seed = seed ^ (index as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        displays.push(Display::new(
+        let display_seed = seed_for(seed, index);
+        displays.push(WindowDisplay::new(
             &context,
             *hwnd,
             *width,
@@ -225,7 +222,7 @@ fn run_session(
     Ok(())
 }
 
-impl Display {
+impl WindowDisplay {
     /// Create the swap chain and the player for one window.
     fn new(
         context: &GpuContext,
@@ -245,60 +242,31 @@ impl Display {
         let target =
             unsafe { SurfaceTarget::from_window_handle(context, hwnd, instance, width, height) }
                 .map_err(|error| WindowsError::new(error.to_string()))?;
-
-        let mut rng = SplitMix64::new(seed);
-        let selection = selection::choose(settings, catalog, &mut rng)
-            .map_err(|error| WindowsError::new(error.to_string()))?;
-        let options = PlayerOptions {
-            width,
-            height,
-            overlay_scale,
-            ..PlayerOptions::default()
-        };
-        let player = Player::new(selection, catalog.to_vec(), options, rng)
-            .map_err(|error| WindowsError::new(error.to_string()))?;
-
-        Ok(Self {
-            hwnd,
-            player,
+        let display = Display::new(
             target,
             width,
             height,
             overlay_scale,
-            reporting_failure: false,
+            settings,
+            catalog,
+            seed,
+        )?;
+
+        Ok(Self {
+            hwnd,
+            overlay_scale,
+            display,
         })
     }
 
     /// Advance this display by `dt` seconds and present the frame.
     fn draw(&mut self, context: &GpuContext, dt: f64) {
-        if self.width == 0 || self.height == 0 {
-            return;
-        }
-        let result = match self.player.tick(dt) {
-            Ok(_) => self.player.render_to_surface(context, &mut self.target),
-            Err(error) => Err(error),
-        };
-        match result {
-            Ok(()) => self.reporting_failure = false,
-            Err(error) => {
-                if !self.reporting_failure {
-                    log::warn!("cannot draw the attractor: {error}");
-                    self.reporting_failure = true;
-                }
-            }
-        }
+        self.display.draw(context, dt);
     }
 
     /// Retarget the player after a window resize.
     fn resize(&mut self, width: u32, height: u32) {
-        self.width = width;
-        self.height = height;
-        if width == 0 || height == 0 {
-            return;
-        }
-        if let Err(error) = self.player.resize(width, height, self.overlay_scale) {
-            log::warn!("cannot resize the attractor player: {error}");
-        }
+        self.display.resize(width, height, self.overlay_scale);
     }
 }
 
@@ -461,14 +429,6 @@ fn size_height(lparam: LPARAM) -> u32 {
 /// Turn the opaque command-line handle into a Win32 `HWND`.
 fn raw_handle(handle: WindowHandle) -> HWND {
     handle.value() as isize as HWND
-}
-
-/// A seed that differs between launches, so every start picks a new attractor.
-fn time_seed() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u64)
-        .unwrap_or(0x5EED)
 }
 
 #[cfg(test)]

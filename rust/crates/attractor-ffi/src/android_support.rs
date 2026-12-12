@@ -8,8 +8,8 @@
 
 use std::error::Error;
 use std::fmt;
-use std::time::{SystemTime, UNIX_EPOCH};
 
+use attractor_shell::seed::time_seed;
 use attractor_shell::{Settings, selection};
 use serde::{Deserialize, Serialize};
 
@@ -92,14 +92,7 @@ pub fn seconds_from_nanos(elapsed_nanos: i64) -> f64 {
 /// one", exactly like the C ABI's `seed` field, so every activation draws a
 /// new attractor without the Android shell keeping a counter.
 pub fn resolve_seed(seed: i64) -> u64 {
-    if seed == 0 {
-        SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos() as u64)
-            .unwrap_or(0x5EED)
-    } else {
-        seed as u64
-    }
+    if seed == 0 { time_seed() } else { seed as u64 }
 }
 
 #[cfg(test)]

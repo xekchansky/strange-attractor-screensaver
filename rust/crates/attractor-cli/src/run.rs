@@ -5,7 +5,6 @@ use std::error::Error;
 use std::fmt;
 use std::fs;
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use attractor_core::catalog::{self, CatalogError};
 use attractor_core::{
@@ -14,6 +13,7 @@ use attractor_core::{
 };
 use attractor_gpu::{GpuContext, GpuError, lit_pixels, write_png};
 use attractor_player::{Player, PlayerError, PlayerOptions};
+use attractor_shell::seed::time_seed;
 
 use crate::arguments::{CaptureRequest, CommandLineArguments};
 
@@ -468,13 +468,4 @@ fn render_into(
     report.frames_written += 1;
     report.outputs.push(path.to_path_buf());
     Ok(())
-}
-
-/// A seed that differs between runs when `--seed` is omitted.
-fn time_seed() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos() as u64)
-        .unwrap_or(0x9e37_79b9_7f4a_7c15)
-        ^ u64::from(std::process::id())
 }

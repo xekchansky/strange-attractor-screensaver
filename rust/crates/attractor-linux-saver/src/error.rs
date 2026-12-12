@@ -4,8 +4,7 @@ use std::error::Error;
 use std::fmt;
 
 use attractor_gpu::GpuError;
-
-use crate::session::SessionError;
+use attractor_shell::display::DisplayError;
 
 /// A failure while opening a display, creating a window or running a session.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,8 +35,8 @@ impl From<GpuError> for ShellError {
     }
 }
 
-impl From<SessionError> for ShellError {
-    fn from(error: SessionError) -> Self {
+impl From<DisplayError> for ShellError {
+    fn from(error: DisplayError) -> Self {
         Self::new(error.to_string())
     }
 }

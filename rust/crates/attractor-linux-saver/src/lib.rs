@@ -16,13 +16,12 @@ pub mod args;
 pub mod error;
 #[cfg(target_os = "linux")]
 pub mod runner;
-pub mod session;
 #[cfg(target_os = "linux")]
 pub mod x11;
 
 pub use args::{Command, CommandLine, CommandLineError, HackWindow};
+pub use attractor_shell::Display;
 pub use attractor_shell::{
     SelfTestOutcome, SelfTestRequest, Settings, SettingsError, run_self_test,
 };
 pub use error::ShellError;
-pub use session::{Display, SessionError};

@@ -35,7 +35,7 @@ against is archived at the git tag `swift-oracle` and is no longer built.
 | `rust/crates/attractor-ffi` | C ABI for the macOS host and the Android JNI bridge. |
 | `rust/crates/attractor-cli` | Cross-platform demo and capture tool (`--screenshot`, `--record`). |
 | `rust/crates/attractor-wasm` | wasm-bindgen glue for the browser demo. |
-| `rust/crates/attractor-shell` | Platform-neutral shell pieces: settings, selection, input policy, offscreen self-test. |
+| `rust/crates/attractor-shell` | Platform-neutral shell pieces: settings, selection, input policy, the shared display type and launch seeds, offscreen self-test. |
 | `rust/crates/attractor-windows-saver` | Win32 `.scr` shell (`/s`, `/c`, `/p`). |
 | `rust/crates/attractor-linux-saver` | xscreensaver hack and fullscreen runner. |
 | `rust/shells/android` | Kotlin `WallpaperService`, picker activity, Gradle project. |

@@ -20,12 +20,12 @@
 use std::error::Error;
 use std::ffi::{CString, c_char, c_void};
 use std::fmt;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use attractor_core::catalog::{self, CatalogError};
 use attractor_core::{RandomizerError, SplitMix64, randomizer};
 use attractor_gpu::{GpuContext, GpuError, SurfaceTarget};
 use attractor_player::{Player, PlayerError, PlayerOptions, RestartOutcome, TickEvent};
+use attractor_shell::seed::time_seed;
 
 pub mod android_support;
 
@@ -500,13 +500,4 @@ fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, Cr
         context,
         last_error: None,
     })
-}
-
-/// A seed that differs between runs when the caller passes zero.
-fn time_seed() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_nanos() as u64)
-        .unwrap_or(0x9e37_79b9_7f4a_7c15)
-        ^ u64::from(std::process::id())
 }

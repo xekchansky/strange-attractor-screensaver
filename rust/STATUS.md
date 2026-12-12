@@ -10,8 +10,9 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I20 — expanded attractor catalog** (2026-12-01)
-- Last completed change: **I20 — expanded attractor catalog** (2026-12-01)
+- Last completed iteration: **I21 — shell display and seed dedup**
+  (2026-12-12)
+- Last completed change: **I21 — shell display and seed dedup** (2026-12-12)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
@@ -204,6 +205,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
   renamed constants, so their admissible pools were split into complementary
   halves (Dequan Li compact/asymmetric, TSUCS2 large/symmetric) to keep the
   two catalog entries visually distinct.
+- [x] I21 — shell display and seed dedup (done; 2026-12-12)
 
 ## Swift oracle
 
@@ -1110,12 +1112,12 @@ plain `git checkout` of the tag is enough.
     README, capture script, platform comments and the capture/domain memories
     now match the tree.
   - Deferred: consolidating the duplicated per-surface `Display` and
-    `time_seed` helpers into `attractor-shell` (four crates); turning a
-    `PlayerError::Integration` into a health-style restart in the live shells
-    (the current catalog cannot produce one); lazy `TextOverlay` construction
-    when the overlay is off. The I9/I10/I11 minor findings stay open as
-    recorded, and the multi-display, Windows and Android manual passes plus
-    the GPU perceptual diff remain with the reviewer.
+    `time_seed` helpers into `attractor-shell` (four crates; closed in I21);
+    turning a `PlayerError::Integration` into a health-style restart in the
+    live shells (the current catalog cannot produce one); lazy `TextOverlay`
+    construction when the overlay is off. The I9/I10/I11 minor findings stay
+    open as recorded, and the multi-display, Windows and Android manual passes
+    plus the GPU perceptual diff remain with the reviewer.
 - **I18 search metadata (2026-11-30)**: the repository About description and
   homepage were updated by the owner to the cross-platform Rust/wgpu wording
   and the Pages URL. The demo now carries a bilingual title and description,
@@ -1149,3 +1151,24 @@ plain `git checkout` of the tag is enough.
   control, so their hue waves still travel tail-ward — acceptable because the
   periodicity makes the direction unreadable, but a signed offset is the
   obvious knob if that ever changes.
+- **I21 shell display and seed dedup (2026-12-12)**: the I17 deferred item is
+  closed. `time_seed` and `seed_for` now live once in
+  `attractor-shell::seed`; the CLI, the FFI, the Linux shell and the Windows
+  shell import them, and the four local copies are gone.
+  `android_support::resolve_seed` delegates to the same helper, so Android no
+  longer carries a fifth variant. The per-surface `Display` and its error moved
+  to `attractor-shell::display`; the Linux `session.rs` and its `SessionError`
+  were deleted (nothing else used the type) and `From<DisplayError> for
+  ShellError` replaced the two-hop mapping. The Windows shell keeps a thin
+  `WindowDisplay { hwnd, overlay_scale, display }` because the window handle
+  and the DPI-derived scale are Win32 concerns; `draw` and `resize` delegate to
+  the shared type and `From<DisplayError> for WindowsError` keeps `?` working.
+  Ruling: the unified `time_seed` fallback is
+  `0x9E37_79B9_7F4A_7C15 ^ pid`; the two `0x5EED` branches were reachable only
+  when the system clock is before 1970, which no supported OS allows.
+  Behaviour is otherwise unchanged: one seed per launch, one distinct seed per
+  display, the same zero-size error text and the same once-per-failure warning.
+  Verified with `cargo fmt --check`, workspace clippy, `cargo test --workspace`
+  and the Linux, Windows, Android and wasm cross-clippy commands; GPU-backed
+  tests skip with a printed reason in the agent sandbox, and the Windows and
+  Linux runtime passes stay on their manual checklists.

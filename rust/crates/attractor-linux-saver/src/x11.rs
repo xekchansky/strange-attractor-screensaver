@@ -19,14 +19,15 @@ use std::time::{Duration, Instant};
 
 use attractor_gpu::{GpuContext, SurfaceTarget};
 use attractor_shell::Settings;
+use attractor_shell::display::Display;
 use attractor_shell::input::{self, InputEvent};
+use attractor_shell::seed::time_seed;
 use attractor_shell::selection;
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle, XlibDisplayHandle, XlibWindowHandle};
 use x11_dl::xlib;
 
 use crate::args::HackWindow;
 use crate::error::ShellError;
-use crate::session::{Display, time_seed};
 
 /// Frame interval, the 60 Hz cadence the other shells use.
 const FRAME_INTERVAL: Duration = Duration::from_millis(16);

@@ -26,6 +26,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 
 use crate::text::wide;
 use attractor_shell::Settings;
+use attractor_shell::display::DisplayError;
 
 /// Window class of the fullscreen saver windows and the preview control.
 const SESSION_CLASS: &str = "StrangeAttractorSaverWindow";
@@ -97,6 +98,12 @@ impl fmt::Display for WindowsError {
 }
 
 impl Error for WindowsError {}
+
+impl From<DisplayError> for WindowsError {
+    fn from(error: DisplayError) -> Self {
+        Self::new(error.to_string())
+    }
+}
 
 /// Make the process per-monitor DPI aware, so monitor rectangles and window
 /// sizes are physical pixels.

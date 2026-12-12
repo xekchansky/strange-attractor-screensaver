@@ -12,6 +12,7 @@ publish = false
 attractor-core = { path = "../attractor-core" }
 attractor-gpu = { path = "../attractor-gpu" }
 attractor-player = { path = "../attractor-player" }
+attractor-shell = { path = "../attractor-shell" }
 env_logger = "0.11"
 log = "0.4"
 

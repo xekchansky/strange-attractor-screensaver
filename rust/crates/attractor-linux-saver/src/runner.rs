@@ -12,7 +12,9 @@ use std::time::{Duration, Instant};
 use attractor_core::AttractorDescriptor;
 use attractor_gpu::{GpuContext, SurfaceTarget};
 use attractor_shell::Settings;
+use attractor_shell::display::Display;
 use attractor_shell::input::{self, InputEvent};
+use attractor_shell::seed::{seed_for, time_seed};
 use attractor_shell::selection;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use winit::application::ApplicationHandler;
@@ -22,7 +24,6 @@ use winit::monitor::MonitorHandle;
 use winit::window::{Fullscreen, Window, WindowId};
 
 use crate::error::ShellError;
-use crate::session::{Display, seed_for, time_seed};
 
 /// Frame interval, the 60 Hz cadence the other shells use.
 const FRAME_INTERVAL: Duration = Duration::from_millis(16);
