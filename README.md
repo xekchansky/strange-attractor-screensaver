@@ -22,8 +22,9 @@ the corner — a screen saver that is also a small piece of mathematical art.
 ## Try it now
 
 No install, no build: **[open the live demo](https://xekchansky.github.io/strange-attractor-screensaver/)**
-in a browser with WebGPU (or WebGL2). Pick an attractor, copy the URL to share
-the exact seed.
+in a browser with WebGPU (or WebGL2). Pick an attractor, open the simulation
+panel to change the colour mode, the simulation settings or the attractor
+coefficients live, and copy the URL to share the exact run.
 
 ## Install
 

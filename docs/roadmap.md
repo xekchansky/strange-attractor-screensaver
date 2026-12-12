@@ -1,33 +1,35 @@
-# Roadmap — ideas after the I0–I21 plan
+# Roadmap — ideas after the I0–I22 plan
 
 Status: captured wishes, not scheduled. Each item needs its own design spec
 and iteration before implementation; nothing here is a commitment about when
 or in what order it lands.
 
-## 1. Web demo: colour-scheme picker
+Items 1 and 2 were delivered by **I22** (2026-12-13): the web panel now
+overrides the colour mode and every simulation setting, each attractor
+coefficient is editable live, and the URL is shareable. What remains of item 1
+is the palette question; item 3 (native settings) is still open.
+
+## 1. Web demo: colour-scheme picker — mode picker delivered by I22
 
 **Wish.** Let the visitor choose the colour scheme of the trail in the
 browser demo instead of drawing whatever the attractor's catalog entry
 specifies.
 
-**Current state.** The engine already has the modes (`TraceColorMode`:
-`trail`, `spatial`, `age`, `depth`), but they come from each attractor's
-`SimulationSettings.color_mode` in `data/attractors.json`. The web toolbar
-(`web/index.html`) exposes only the attractor, a search field and a seed.
+**Current state.** The web panel now selects one of the engine's four modes
+(`trail`, `spatial`, `age`, `depth`) and writes it as the `mode` URL key, with
+the catalog value as "Attractor default". The palette/ramp half of the wish is
+still open: the view layer computes its colours in `attractor-view/src/trail.rs`
+and has no named ramps.
 
-**Shape.** A control next to the attractor picker, backed by the URL like the
-existing controls, with the catalog value as the default ("Attractor
-default") and a reset. Two possible meanings to settle in the spec:
-
-- the engine's four colour modes; or
-- named palettes/ramps, which the view layer does not have yet and which
-  would be a larger change (`attractor-view` colour ramps).
+**Shape.** A palette would be a new concept in `attractor-view` (a named ramp
+interpolated by the active mode) plus a catalog or URL field, not just another
+`TraceColorMode` variant.
 
 **Affected.** `web/index.html`, `web/app.js`, `attractor-wasm`, plus an
 override path for `SimulationSettings.color_mode` (see item 3's shared
 foundation).
 
-## 2. Web demo: all simulation parameters in a collapsible panel
+## 2. Web demo: all simulation parameters in a collapsible panel — delivered by I22
 
 **Wish.** A drop-down/side panel where every simulation parameter can be
 tuned: step size, simulation speed, camera rotation speed, trail colour
@@ -84,22 +86,20 @@ is a dependency.
 `attractor-windows-saver` dialog, the macOS host, and a Linux settings
 front-end if one is added.
 
-## Shared foundation
+## Shared foundation — delivered by I22
 
-Items 1–3 all need one piece the engine does not have yet: a user-level
-override layer on top of the per-attractor `SimulationSettings`, constructed
-once from settings/URL and applied after selection. Doing that in
-`attractor-shell` (or a small core type) avoids three separate ad-hoc paths.
-The override must stay out of `attractor-core`'s deterministic numerics: it
-changes inputs, not the RK4 contract.
+`attractor-core` now has `SimulationSettingsOverride` and `attractor-player`
+has `Player::apply_settings`, `apply_parameters` and `restart_orbit`, all
+exercised by the web panel. Native settings can reuse them: the override
+changes inputs, never the RK4 contract. The remaining native work is the
+settings schema, the shell UIs and the macOS configure-sheet feasibility check.
 
 ## Suggested order
 
-1. Override layer for `SimulationSettings` (foundation).
-2. Web colour-scheme picker (small, exercises the override).
-3. Web parameter panel (same plumbing, bigger UI).
-4. Native settings: schema + Windows dialog first (existing UI), then the
+1. Native settings: schema + Windows dialog first (existing UI), then the
    macOS configure sheet once its feasibility is confirmed, then Linux.
+2. Named colour palettes in `attractor-view`, if the visitor-facing colour
+   choice is still wanted after the mode picker.
 
 ## Open questions to settle per item
 

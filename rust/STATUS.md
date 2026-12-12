@@ -10,13 +10,14 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I21 — shell display and seed dedup**
-  (2026-12-12)
-- Last completed change: **I21 — shell display and seed dedup** (2026-12-12)
+- Last completed iteration: **I22 — web live controls and shareable state**
+  (2026-12-13)
+- Last completed change: **I22 — web live controls and shareable state**
+  (2026-12-13)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
-  the per-iteration notes below and in design §9; unscheduled product ideas
-  (web colour schemes, a web parameter panel, native settings windows) are in
-  `docs/roadmap.md`.
+  the per-iteration notes below and in design §9; the remaining unscheduled
+  product ideas (colour palettes, native settings windows, sessionStorage URL
+  alternatives) are in `docs/roadmap.md`.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
   scheduled with the reviewer after I8 (design §6).
 - Linux manual checklist: `shells/linux/README.md`, scheduled with the
@@ -208,6 +209,7 @@ and I11 add them back against `attractor-wasm` and the Android shell.
   halves (Dequan Li compact/asymmetric, TSUCS2 large/symmetric) to keep the
   two catalog entries visually distinct.
 - [x] I21 — shell display and seed dedup (done; 2026-12-12)
+- [x] I22 — web live controls and shareable state (done; 2026-12-13)
 
 ## Swift oracle
 
@@ -1174,3 +1176,64 @@ plain `git checkout` of the tag is enough.
   and the Linux, Windows, Android and wasm cross-clippy commands; GPU-backed
   tests skip with a printed reason in the agent sandbox, and the Windows and
   Linux runtime passes stay on their manual checklists.
+- **I22 web live controls and shareable state (2026-12-13)**: the browser demo
+  became a live laboratory. Design and plan:
+  `docs/superpowers/specs/2026-12-12-web-live-controls-design.md` and
+  `docs/superpowers/plans/2026-12-12-web-live-controls.md`.
+  `attractor-core` gained `SimulationSettingsOverride`,
+  `TraceBuffer::resize`/`AttractorEngine::set_trail_capacity` and the
+  non-committing `AttractorEngine::advance_if` with `StepOutcome`.
+  `attractor-player` gained `HealthChecks::{Full, DivergenceOnly { limit }}`,
+  `Player::set_health` (cancels a deferred heal), `apply_settings` (rejects an
+  invalid set and an over-`1_000_000` trail before touching the player),
+  `apply_parameters` (exactly the declared names, finite values, fresh monitor,
+  a non-finite state rebuilds the orbit) and `restart_orbit`.
+  `DivergenceOnly` bypasses the monitor entirely: `advance_if` accepts only a
+  finite state within `limit`, so the engine and trace stay at the last good
+  orbit and the expensive structural scan never runs. The monitor remains the
+  `Full` policy.
+  The wasm layer parses `step`/`speed`/`cam`/`cspeed`/`trail`/`mode`/`p.*`/
+  `health`, clamps settings to the descriptor's declared ranges (a crafted
+  `trail` link cannot allocate unbounded memory), records the sampled
+  `DemoRun::base` next to the effective selection, serves the panel state as
+  JSON and parses the panel's partial updates. `Demo::tick` now returns
+  `advanced` or `stopped:<issue>`; the web never heals inside the player. The
+  page renders the panel from the controls JSON, writes only non-default keys
+  into the URL with a throttled `history.replaceState`, and Share copies the
+  link.
+  Rulings: a dynamics edit (a coefficient or `step`) turns the health checkbox
+  off, visual/speed edits and attractor/seed changes leave it alone; an absent
+  `health` key means on unless `step` or a `p.*` key is present; study mode
+  stops at `1e4` (the largest in-range catalog orbits are around 3–4×10²)
+  while the screensaver keeps `1e6`; a health-on verdict reloads with a fresh
+  seed, a random attractor and the visual keys kept, so `attractor` + `seed`
+  always reproduce the screen. A stopped study run keeps calling `render()` on
+  the unchanged last good state, which keeps a WebGL2 canvas (its drawing
+  buffer is not preserved) and resized surfaces alive.
+  The whole-branch review found one real defect: the coefficient rows rendered
+  the snapshot captured at page load, so the number field snapped back to the
+  sampled value after the first edit even though the orbit and URL had the new
+  one. The rows now read the value from the fresh controls object, and the
+  browser test asserts the displayed coefficient. A UI pass after the first
+  manual look folded the attractor search into the picker popover (the toolbar
+  lost a field) and docked the simulation panel to the right edge instead of
+  the centre, so it no longer covers the attractor. A second pass removed the
+  toolbar entirely: all controls (picker, seed, coefficients, settings,
+  actions, source) live in one collapsible right-hand drawer, which becomes a
+  bottom sheet on narrow screens; the settings are grouped as Attractor /
+  Run / Simulation / Visualisation. The coefficients, Run, Simulation and
+  Visualisation sections are collapsible details, open by default, while the
+  attractor list stays visible. A first visit opens the drawer on a desktop and leaves it
+  closed on a narrow screen; the user's choice is session-only and never
+  enters the URL. Share is labelled "Copy run link". A third UI pass added
+  overlay toggles: the `overlay` URL key selects the name, formulas,
+  coefficients and coordinates (`none` for none), and an empty selection hides
+  the DOM overlay; the player carries the parts so the native in-frame overlay
+  can use the same filter later.
+  Verified with `cargo fmt --check`, workspace clippy, `cargo test --workspace`
+  (the Metal-backed tests ran), the four cross-clippy targets, `web/build.sh`
+  and `npx playwright test --list` (9 tests). Chromium cannot start in the
+  agent sandbox, so the browser suite itself is the CI `web` job's gate; the
+  static server serves every asset. Deferred: named colour palettes, native
+  settings reuse of the override layer, sessionStorage links, and the manual
+  Chrome/Safari/Firefox pass.
