@@ -26,7 +26,7 @@ mod trace_buffer;
 mod trace_color_mode;
 
 pub use attractor_descriptor::AttractorDescriptor;
-pub use attractor_engine::AttractorEngine;
+pub use attractor_engine::{AttractorEngine, StepOutcome};
 pub use attractor_model::{AttractorModel, AttractorModelError};
 pub use attractor_selection::AttractorSelection;
 pub use debug_config::{DebugConfig, DebugConfigError};
@@ -40,7 +40,7 @@ pub use simulation_health_monitor::{
     SimulationHealthIssue, SimulationHealthMonitor, SimulationHealthThresholds,
 };
 pub use simulation_hyperparameters::SimulationHyperparameters;
-pub use simulation_settings::SimulationSettings;
+pub use simulation_settings::{SimulationSettings, SimulationSettingsOverride};
 pub use simulation_step_scheduler::SimulationStepScheduler;
 pub use splitmix64::SplitMix64;
 pub use state::{Derivatives, State};

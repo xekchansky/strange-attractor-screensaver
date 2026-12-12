@@ -89,29 +89,113 @@
     <pre id="overlay" aria-live="off"></pre>
     <p id="status" role="status" hidden></p>
 
-    <section id="controls" aria-label="Demo controls">
-      <label>
-        Attractor
-        <select id="attractor"></select>
-      </label>
-      <label>
-        Search
-        <input id="search" type="search" placeholder="lorenz, chua, sprott…" />
-      </label>
-      <label>
-        Seed
-        <input id="seed" inputmode="numeric" pattern="[0-9]+" size="12" />
-      </label>
-      <button id="reseed" type="button">New seed</button>
-      <a
-        id="source"
-        href="https://github.com/xekchansky/strange-attractor-screensaver"
-        target="_blank"
-        rel="noopener"
-      >
-        Source on GitHub
-      </a>
-    </section>
+    <button
+      id="drawer-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="panel"
+    >
+      Controls
+    </button>
+
+    <aside id="panel" aria-label="Controls" inert>
+      <header class="drawer-header">
+        <h2>Controls</h2>
+      </header>
+
+      <section class="drawer-section">
+        <h3>Attractor</h3>
+        <input
+          id="search"
+          type="search"
+          placeholder="Search attractors…"
+          aria-label="Search attractors"
+        />
+        <ul id="attractor-list" role="listbox" aria-label="Attractors"></ul>
+      </section>
+
+      <details class="drawer-section" open>
+        <summary>Attractor coefficients</summary>
+        <div id="parameter-fields"></div>
+      </details>
+
+      <details class="drawer-section" open>
+        <summary>Run</summary>
+        <div class="inline-row">
+          <label>
+            Seed
+            <input id="seed" inputmode="numeric" pattern="[0-9]+" size="12" />
+          </label>
+          <button id="reseed" type="button">New seed</button>
+        </div>
+        <label class="toggle">
+          <input id="health" type="checkbox" checked />
+          Auto-restart degenerate runs
+        </label>
+      </details>
+
+      <details class="drawer-section" open>
+        <summary>Simulation</summary>
+        <div id="simulation-fields"></div>
+      </details>
+
+      <details class="drawer-section" open>
+        <summary>Visualisation</summary>
+        <div id="visual-fields"></div>
+      </details>
+
+      <details class="drawer-section" open>
+        <summary>Overlay</summary>
+        <div id="overlay-fields" class="overlay-grid">
+          <label>
+            <input type="checkbox" data-overlay="name" checked />
+            Name
+          </label>
+          <label>
+            <input type="checkbox" data-overlay="formulas" checked />
+            Formulas
+          </label>
+          <label>
+            <input type="checkbox" data-overlay="parameters" checked />
+            Coefficients
+          </label>
+          <label>
+            <input type="checkbox" data-overlay="state" checked />
+            Coordinates
+          </label>
+        </div>
+      </details>
+
+      <section class="drawer-section drawer-actions">
+        <button id="restart-orbit" type="button">Restart orbit</button>
+        <button id="restore-defaults" type="button">
+          Restore attractor defaults
+        </button>
+        <button
+          id="share"
+          type="button"
+          title="Copy a link to this attractor, seed and settings"
+        >
+          Copy run link
+        </button>
+      </section>
+
+      <footer class="drawer-footer">
+        <a
+          id="source"
+          href="https://github.com/xekchansky/strange-attractor-screensaver"
+          target="_blank"
+          rel="noopener"
+        >
+          Source on GitHub
+        </a>
+      </footer>
+    </aside>
+
+    <p id="notice" role="status" hidden>
+      <span id="notice-text"></span>
+      <button id="notice-restart" type="button">Restart orbit</button>
+    </p>
 
     <script type="module" src="./app.js"></script>
   </body>

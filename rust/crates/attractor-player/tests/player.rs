@@ -1,10 +1,15 @@
 //! Deterministic stepping, healing, resizing and rendering of one player.
 
+use std::collections::HashMap;
+
 use attractor_core::{
-    AttractorDescriptor, AttractorSelection, DebugConfig, SplitMix64, State, catalog,
+    AttractorDescriptor, AttractorSelection, DebugConfig, SimulationHealthIssue, SplitMix64, State,
+    catalog,
 };
 use attractor_gpu::{GpuContext, lit_pixels};
-use attractor_player::{Player, PlayerError, PlayerOptions, RestartOutcome, TickEvent};
+use attractor_player::{
+    HealthChecks, OverlayParts, Player, PlayerError, PlayerOptions, RestartOutcome, TickEvent,
+};
 use attractor_view::{TrailGeometry, Vector3};
 
 const FRAME_INTERVAL: f64 = 1.0 / 60.0;
@@ -358,4 +363,179 @@ fn the_trail_colour_speed_shifts_the_gradient() {
         moved.colors(),
         "a non-zero trail colour speed must shift the gradient"
     );
+}
+
+fn explosive_selection() -> AttractorSelection {
+    let catalog = catalog::bundled().expect("catalog decodes");
+    let parameters = HashMap::from([
+        ("a".to_string(), 10.0),
+        ("b".to_string(), 8.0 / 3.0),
+        ("r".to_string(), 1.0e9),
+    ]);
+    DebugConfig::selection_with("lorenz", &catalog, parameters, None).expect("the selection builds")
+}
+
+#[test]
+fn study_mode_stops_on_divergence_without_committing_the_bad_state() {
+    let mut player = Player::new(
+        explosive_selection(),
+        validated_catalog(),
+        pinned_options(),
+        SplitMix64::new(1),
+    )
+    .expect("the player builds");
+    player.set_health(HealthChecks::DivergenceOnly { limit: 1_000.0 }, false);
+
+    let mut verdict = None;
+    for _ in 0..200 {
+        match player.tick(FRAME_INTERVAL) {
+            Ok(_) => {}
+            Err(PlayerError::Unhealthy(issue)) => {
+                verdict = Some(issue);
+                break;
+            }
+            Err(error) => panic!("unexpected error: {error}"),
+        }
+    }
+
+    assert!(matches!(
+        verdict,
+        Some(SimulationHealthIssue::Diverged | SimulationHealthIssue::NonFinite)
+    ));
+    let state = player.state();
+    assert!(
+        state.x.abs() <= 1_000.0 && state.y.abs() <= 1_000.0 && state.z.abs() <= 1_000.0,
+        "the rejected state must not be committed: {state:?}"
+    );
+}
+
+#[test]
+fn applying_settings_keeps_the_orbit_and_changes_step_and_capacity() {
+    let mut player = player(1, pinned_options());
+    for _ in 0..10 {
+        player.tick(FRAME_INTERVAL).expect("the frame advances");
+    }
+    let before = player.state();
+
+    let mut settings = player.selection().settings;
+    settings.step_size = 0.004;
+    settings.trail_length = 4;
+    player.apply_settings(settings).expect("the settings apply");
+
+    assert_eq!(player.state(), before, "the orbit continues");
+    assert_eq!(player.selection().settings, settings);
+    player.tick(FRAME_INTERVAL).expect("the frame advances");
+    assert!(
+        player.geometry().point_count() <= 4,
+        "the trail capacity follows the settings"
+    );
+}
+
+#[test]
+fn invalid_settings_are_rejected_without_changing_the_player() {
+    let mut player = player(1, pinned_options());
+    player.tick(FRAME_INTERVAL).expect("the frame advances");
+    let before = player.selection().settings;
+    let state = player.state();
+
+    let mut settings = before;
+    settings.step_size = 0.0;
+    let error = player
+        .apply_settings(settings)
+        .expect_err("zero step is invalid");
+
+    assert!(matches!(error, PlayerError::Settings(_)));
+    assert_eq!(player.selection().settings, before);
+    assert_eq!(player.state(), state);
+}
+
+#[test]
+fn restarting_the_orbit_returns_to_the_initial_state_and_keeps_the_selection() {
+    let mut player = player(1, pinned_options());
+    for _ in 0..20 {
+        player.tick(FRAME_INTERVAL).expect("the frame advances");
+    }
+    let settings = player.selection().settings;
+    let parameters = player.selection().parameters.clone();
+    assert_ne!(player.state(), player.selection().initial_state);
+
+    player.restart_orbit().expect("the orbit restarts");
+
+    assert_eq!(player.state(), player.selection().initial_state);
+    assert!(player.geometry().point_count() <= 1);
+    assert_eq!(player.selection().settings, settings);
+    assert_eq!(player.selection().parameters, parameters);
+}
+
+fn lorenz_parameters(player: &Player) -> HashMap<String, f64> {
+    player.selection().parameters.clone()
+}
+
+#[test]
+fn applying_parameters_changes_the_field_and_keeps_the_state() {
+    let mut control = player(1, pinned_options());
+    let mut player = player(1, pinned_options());
+    for _ in 0..10 {
+        player.tick(FRAME_INTERVAL).expect("the frame advances");
+    }
+    let state = player.state();
+    let mut parameters = lorenz_parameters(&player);
+    parameters.insert("r".to_string(), 30.0);
+    player
+        .apply_parameters(&parameters)
+        .expect("the parameters apply");
+
+    assert_eq!(player.state(), state, "the orbit continues");
+    assert_eq!(player.selection().parameters, parameters);
+
+    for _ in 0..10 {
+        control.tick(FRAME_INTERVAL).expect("the frame advances");
+    }
+    for _ in 0..10 {
+        player.tick(FRAME_INTERVAL).expect("the frame advances");
+        control.tick(FRAME_INTERVAL).expect("the frame advances");
+    }
+    assert_ne!(player.state(), control.state(), "the field changed");
+}
+
+#[test]
+fn invalid_parameters_are_rejected_without_changing_the_player() {
+    let mut player = player(1, pinned_options());
+    let before = lorenz_parameters(&player);
+
+    let mut missing = before.clone();
+    missing.remove("r");
+    assert!(matches!(
+        player.apply_parameters(&missing),
+        Err(PlayerError::Parameters(_))
+    ));
+
+    let mut unknown = before.clone();
+    unknown.insert("nope".to_string(), 1.0);
+    assert!(matches!(
+        player.apply_parameters(&unknown),
+        Err(PlayerError::Parameters(_))
+    ));
+
+    let mut non_finite = before.clone();
+    non_finite.insert("r".to_string(), f64::NAN);
+    assert!(matches!(
+        player.apply_parameters(&non_finite),
+        Err(PlayerError::Parameters(_))
+    ));
+
+    assert_eq!(player.selection().parameters, before);
+}
+
+#[test]
+fn the_overlay_parts_limit_what_the_player_shows() {
+    let mut player = player(1, pinned_options());
+    player.set_overlay_parts(OverlayParts {
+        name: true,
+        ..OverlayParts::EMPTY
+    });
+    assert_eq!(player.overlay().lines(), ["Lorenz"]);
+
+    player.set_overlay_parts(OverlayParts::EMPTY);
+    assert_eq!(player.overlay().text(), "");
 }

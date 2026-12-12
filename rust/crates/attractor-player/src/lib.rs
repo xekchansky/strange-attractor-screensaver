@@ -10,4 +10,6 @@ mod error;
 mod player;
 
 pub use error::PlayerError;
-pub use player::{Player, PlayerOptions, RestartOutcome, TickEvent};
+pub use player::{HealthChecks, Player, PlayerOptions, RestartOutcome, TickEvent};
+
+pub use attractor_view::OverlayParts;

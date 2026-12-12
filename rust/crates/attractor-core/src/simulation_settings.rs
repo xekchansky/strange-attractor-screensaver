@@ -113,6 +113,65 @@ impl SimulationSettings {
     }
 }
 
+/// Optional per-field overrides on top of a concrete [`SimulationSettings`].
+///
+/// The web demo (and, later, native settings) builds one of these from user
+/// input and applies it to the sampled settings of the current run. A `None`
+/// field keeps the base value.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct SimulationSettingsOverride {
+    /// Integration time step.
+    pub step_size: Option<f64>,
+    /// Multiplier of simulated time per rendered frame.
+    pub simulation_speed: Option<f64>,
+    /// Angular velocity of the orbiting camera.
+    pub camera_rotation_speed: Option<f64>,
+    /// How fast the trail's color gradient advances.
+    pub trail_color_speed: Option<f64>,
+    /// Number of points kept in the rendered trail buffer.
+    pub trail_length: Option<i64>,
+    /// How the trail is colored.
+    pub color_mode: Option<TraceColorMode>,
+}
+
+impl SimulationSettingsOverride {
+    /// An override that changes nothing.
+    pub const fn empty() -> Self {
+        Self {
+            step_size: None,
+            simulation_speed: None,
+            camera_rotation_speed: None,
+            trail_color_speed: None,
+            trail_length: None,
+            color_mode: None,
+        }
+    }
+
+    /// Whether every field is absent.
+    pub const fn is_empty(&self) -> bool {
+        self.step_size.is_none()
+            && self.simulation_speed.is_none()
+            && self.camera_rotation_speed.is_none()
+            && self.trail_color_speed.is_none()
+            && self.trail_length.is_none()
+            && self.color_mode.is_none()
+    }
+
+    /// Apply the present fields on top of `base`.
+    pub fn apply(&self, base: SimulationSettings) -> SimulationSettings {
+        SimulationSettings {
+            step_size: self.step_size.unwrap_or(base.step_size),
+            simulation_speed: self.simulation_speed.unwrap_or(base.simulation_speed),
+            camera_rotation_speed: self
+                .camera_rotation_speed
+                .unwrap_or(base.camera_rotation_speed),
+            trail_color_speed: self.trail_color_speed.unwrap_or(base.trail_color_speed),
+            trail_length: self.trail_length.unwrap_or(base.trail_length),
+            color_mode: self.color_mode.unwrap_or(base.color_mode),
+        }
+    }
+}
+
 fn midpoint(min: f64, max: f64) -> f64 {
     (min + max) / 2.0
 }

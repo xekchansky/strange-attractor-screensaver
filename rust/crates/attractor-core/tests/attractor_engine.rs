@@ -6,7 +6,7 @@ mod support;
 use std::collections::HashMap;
 
 use attractor_core::{
-    AttractorEngine, AttractorModel, DebugConfig, IntegrationMethod, State, catalog,
+    AttractorEngine, AttractorModel, DebugConfig, IntegrationMethod, State, StepOutcome, catalog,
 };
 use support::lorenz_descriptor;
 
@@ -136,4 +136,48 @@ fn every_bundled_catalog_attractor_stays_finite_from_its_declared_starts() {
             );
         }
     }
+}
+
+#[test]
+fn setting_the_trail_capacity_keeps_the_state_and_trims_the_trace() {
+    let mut engine = make_engine(50);
+    for _ in 0..10 {
+        engine.advance().expect("the step succeeds");
+    }
+    let state = engine.state();
+    engine.set_trail_capacity(4);
+    assert_eq!(engine.trail_capacity, 4);
+    assert_eq!(engine.trace().capacity(), 4);
+    assert_eq!(engine.trace().len(), 4);
+    assert_eq!(engine.state(), state);
+}
+
+#[test]
+fn a_rejected_step_leaves_the_state_and_the_trace_untouched() {
+    let mut engine = make_engine(10);
+    engine.advance().expect("the step succeeds");
+    let state = engine.state();
+    let trace: Vec<State> = engine.trace().iter().collect();
+
+    let outcome = engine
+        .advance_if(|candidate| candidate.x > 1_000.0)
+        .expect("the step is evaluable");
+    assert!(matches!(outcome, StepOutcome::Rejected(_)));
+    assert_eq!(engine.state(), state);
+    assert_eq!(engine.trace().iter().collect::<Vec<_>>(), trace);
+}
+
+#[test]
+fn an_accepted_step_advances_like_advance() {
+    let mut accepted = make_engine(10);
+    let mut plain = make_engine(10);
+    accepted
+        .advance_if(|_| true)
+        .expect("the step is evaluable");
+    plain.advance().expect("the step succeeds");
+    assert_eq!(accepted.state(), plain.state());
+    assert_eq!(
+        accepted.trace().iter().collect::<Vec<_>>(),
+        plain.trace().iter().collect::<Vec<_>>()
+    );
 }

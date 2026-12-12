@@ -6,16 +6,21 @@
 //! JavaScript avoids a second timer abstraction in Rust and matches the I0.5
 //! spike, where the loop lived in the page as well.
 
-use attractor_core::SplitMix64;
-use attractor_core::catalog;
+use attractor_core::{AttractorSelection, SplitMix64, catalog};
 use attractor_gpu::{GpuContext, SAMPLE_COUNT, SurfaceTarget};
-use attractor_player::{Player, PlayerOptions};
+use attractor_player::{HealthChecks, OverlayParts, Player, PlayerError, PlayerOptions};
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 
 use crate::catalog_view;
+use crate::changes;
+use crate::controls;
 use crate::options::{Backend, DemoOptions};
 use crate::selection;
+
+/// The study-mode stop threshold: far above every in-range catalog orbit, so a
+/// runaway is caught while the last good frame still means something.
+const STUDY_DIVERGENCE_LIMIT: f64 = 1.0e4;
 
 /// The catalog as JSON: `[{"id": …, "name": …}, …]`.
 ///
@@ -41,8 +46,13 @@ pub async fn start(
     console_error_panic_hook::set_once();
 
     let options = DemoOptions::parse(&query);
+    let health = options.health_enabled();
+    let overlay = options.overlay;
     let catalog = catalog::bundled().map_err(js_error)?;
     let run = selection::build(&catalog, &options, fallback_seed).map_err(js_error)?;
+    let base = run.base;
+    let selection = run.selection;
+    let seed = run.seed;
 
     let width = canvas.width().max(1);
     let height = canvas.height().max(1);
@@ -57,13 +67,15 @@ pub async fn start(
         1
     };
 
-    let player = Player::new(
-        run.selection,
+    let mut player = Player::new(
+        selection,
         catalog,
         PlayerOptions {
             camera_azimuth: None,
             camera_elevation: None,
-            heal_automatically: true,
+            // Healing is the page's decision: a degenerate machine-sampled run
+            // reloads with a fresh seed instead of swapping inside the player.
+            heal_automatically: false,
             width,
             height,
             // The overlay is DOM text on the web (D8), so this only has to stay
@@ -74,16 +86,31 @@ pub async fn start(
             show_overlay: false,
             sample_count,
         },
-        SplitMix64::new(run.seed),
+        SplitMix64::new(seed),
     )
     .map_err(js_error)?;
+    player.set_health(health_checks(health), false);
+    player.set_overlay_parts(overlay);
 
     Ok(Demo {
         context,
         target,
         player,
         backend,
+        base,
+        health,
+        overlay,
     })
+}
+
+fn health_checks(enabled: bool) -> HealthChecks {
+    if enabled {
+        HealthChecks::Full
+    } else {
+        HealthChecks::DivergenceOnly {
+            limit: STUDY_DIVERGENCE_LIMIT,
+        }
+    }
 }
 
 /// One running demo page.
@@ -93,13 +120,85 @@ pub struct Demo {
     target: SurfaceTarget,
     player: Player,
     backend: &'static str,
+    base: AttractorSelection,
+    health: bool,
+    overlay: OverlayParts,
 }
 
 #[wasm_bindgen]
 impl Demo {
     /// Advance the simulation by `dt` seconds of wall-clock time.
-    pub fn tick(&mut self, dt: f64) -> Result<(), JsValue> {
-        self.player.tick(dt).map(|_| ()).map_err(js_error)
+    ///
+    /// Returns `"advanced"`, or `"stopped:<issue>"` when the health monitor
+    /// rejected the run. Real failures still throw.
+    pub fn tick(&mut self, dt: f64) -> Result<String, JsValue> {
+        match self.player.tick(dt) {
+            Ok(_) => Ok("advanced".to_string()),
+            Err(PlayerError::Unhealthy(issue)) => Ok(format!("stopped:{issue:?}")),
+            Err(error) => Err(js_error(error)),
+        }
+    }
+
+    /// The controls state the panel renders.
+    pub fn controls(&self) -> String {
+        controls::controls_json(
+            &self.base,
+            self.player.selection(),
+            self.health,
+            self.overlay,
+        )
+    }
+
+    /// Apply a partial update from the panel and return the fresh controls.
+    pub fn apply(&mut self, changes: String) -> Result<String, JsValue> {
+        let changes = changes::parse(&changes).map_err(js_error)?;
+
+        if !changes.settings.is_empty() {
+            let current = self.player.selection();
+            let settings = selection::clamped_settings(
+                &current.descriptor,
+                current.settings,
+                &changes.settings,
+            );
+            self.player.apply_settings(settings).map_err(js_error)?;
+        }
+
+        if !changes.parameters.is_empty() {
+            let current = self.player.selection();
+            let mut parameters = current.parameters.clone();
+            for (name, value) in &changes.parameters {
+                if current
+                    .descriptor
+                    .parameters
+                    .iter()
+                    .any(|declared| &declared.name == name)
+                {
+                    parameters.insert(name.clone(), *value);
+                }
+            }
+            if parameters != current.parameters {
+                self.player
+                    .apply_parameters(&parameters)
+                    .map_err(js_error)?;
+            }
+        }
+
+        if let Some(health) = changes.health {
+            self.health = health;
+            self.player.set_health(health_checks(health), false);
+        }
+
+        if let Some(overlay) = changes.overlay {
+            self.overlay = overlay;
+            self.player.set_overlay_parts(overlay);
+        }
+
+        Ok(self.controls())
+    }
+
+    /// Rebuild the orbit from its initial state with the current settings.
+    pub fn restart_orbit(&mut self) -> Result<(), JsValue> {
+        self.player.restart_orbit().map_err(js_error)
     }
 
     /// Draw and present the current frame.

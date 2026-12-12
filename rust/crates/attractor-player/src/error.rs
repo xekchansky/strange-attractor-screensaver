@@ -20,6 +20,10 @@ pub enum PlayerError {
     Randomizer(RandomizerError),
     /// The GPU device or renderer failed.
     Gpu(GpuError),
+    /// A live settings change was rejected before it touched the player.
+    Settings(Vec<String>),
+    /// A live coefficient change was rejected before it touched the player.
+    Parameters(String),
 }
 
 impl fmt::Display for PlayerError {
@@ -32,6 +36,14 @@ impl fmt::Display for PlayerError {
             }
             Self::Randomizer(error) => write!(formatter, "cannot select an attractor: {error}"),
             Self::Gpu(error) => write!(formatter, "{error}"),
+            Self::Settings(issues) => {
+                write!(
+                    formatter,
+                    "invalid simulation settings: {}",
+                    issues.join("; ")
+                )
+            }
+            Self::Parameters(message) => write!(formatter, "{message}"),
         }
     }
 }
@@ -44,6 +56,7 @@ impl Error for PlayerError {
             Self::Unhealthy(_) => None,
             Self::Randomizer(error) => Some(error),
             Self::Gpu(error) => Some(error),
+            Self::Settings(_) | Self::Parameters(_) => None,
         }
     }
 }

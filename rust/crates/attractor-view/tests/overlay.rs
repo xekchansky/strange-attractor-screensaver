@@ -1,7 +1,7 @@
 //! Corner-overlay content: name, formulas, parameters and the live state.
 
 use attractor_core::{DebugConfig, State, catalog};
-use attractor_view::OverlayModel;
+use attractor_view::{OverlayModel, OverlayParts};
 
 fn lorenz_selection() -> attractor_core::AttractorSelection {
     let entries = catalog::bundled().expect("bundled catalog");
@@ -72,4 +72,49 @@ fn a_selection_without_parameters_leaves_the_parameter_line_empty() {
     let overlay = OverlayModel::new(&selection, State::new(0.0, 0.0, 0.0));
     assert_eq!(overlay.lines()[4], "");
     assert_eq!(overlay.lines().len(), 6);
+}
+
+#[test]
+fn the_parts_select_which_lines_are_shown() {
+    let selection = lorenz_selection();
+    let parts = OverlayParts {
+        name: true,
+        formulas: false,
+        parameters: true,
+        state: false,
+    };
+    let overlay = OverlayModel::with_parts(&selection, State::new(0.1, -0.25, 1.5), parts);
+    assert_eq!(
+        overlay.lines(),
+        ["Lorenz", "a = 9.500   b = 2.750   r = 27.000"]
+    );
+}
+
+#[test]
+fn the_part_names_round_trip() {
+    assert_eq!(
+        OverlayParts::from_names(["name", "state"]),
+        OverlayParts {
+            name: true,
+            formulas: false,
+            parameters: false,
+            state: true,
+        }
+    );
+    assert_eq!(
+        OverlayParts::ALL.names(),
+        ["name", "formulas", "parameters", "state"]
+    );
+    assert!(OverlayParts::EMPTY.names().is_empty());
+    assert!(!OverlayParts::ALL.is_empty());
+    assert!(OverlayParts::EMPTY.is_empty());
+}
+
+#[test]
+fn everything_off_produces_an_empty_overlay() {
+    let selection = lorenz_selection();
+    let overlay =
+        OverlayModel::with_parts(&selection, State::new(0.0, 0.0, 0.0), OverlayParts::EMPTY);
+    assert!(overlay.lines().is_empty());
+    assert_eq!(overlay.text(), "");
 }

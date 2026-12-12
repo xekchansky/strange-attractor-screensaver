@@ -15,6 +15,6 @@ mod vector;
 
 pub use camera::CameraController;
 pub use math::Mat4;
-pub use overlay::OverlayModel;
+pub use overlay::{OverlayModel, OverlayParts};
 pub use trail::{Rgb, TrailBuilder, TrailGeometry};
 pub use vector::Vector3;

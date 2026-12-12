@@ -8,6 +8,8 @@
 //! the overlay as DOM text (design decision D8).
 
 pub mod catalog_view;
+pub mod changes;
+pub mod controls;
 pub mod options;
 pub mod selection;
 

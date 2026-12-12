@@ -1,14 +1,17 @@
 //! The per-surface runtime: simulation stepping, rendering and healing.
 
+use std::collections::HashMap;
 use std::fmt;
 
 use attractor_core::{
     AttractorDescriptor, AttractorEngine, AttractorSelection, IntegrationMethod, RestartLimiter,
-    SimulationHealthIssue, SimulationHealthMonitor, SimulationStepScheduler, SplitMix64, State,
-    randomizer,
+    SimulationHealthIssue, SimulationHealthMonitor, SimulationSettings, SimulationStepScheduler,
+    SplitMix64, State, StepOutcome, randomizer,
 };
 use attractor_gpu::{FrameRenderer, GpuContext, SAMPLE_COUNT, SurfaceTarget};
-use attractor_view::{CameraController, Mat4, OverlayModel, TrailBuilder, TrailGeometry};
+use attractor_view::{
+    CameraController, Mat4, OverlayModel, OverlayParts, TrailBuilder, TrailGeometry,
+};
 
 use crate::error::PlayerError;
 
@@ -49,6 +52,22 @@ impl Default for PlayerOptions {
             sample_count: SAMPLE_COUNT,
         }
     }
+}
+
+/// Which health checks a player runs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum HealthChecks {
+    /// The screensaver policy: every verdict (collapse, periodicity,
+    /// divergence, non-finite state) is observed and handled by healing.
+    Full,
+    /// The study policy: only a non-finite or divergent state stops the run.
+    ///
+    /// Closed orbits are ordinary results, the structural checks do not run at
+    /// all, and this mode never heals.
+    DivergenceOnly {
+        /// A coordinate magnitude above this stops the run.
+        limit: f64,
+    },
 }
 
 /// What one [`Player::tick`] did.
@@ -95,6 +114,8 @@ pub struct Player {
     catalog: Vec<AttractorDescriptor>,
     rng: SplitMix64,
     options: PlayerOptions,
+    health_checks: HealthChecks,
+    overlay_parts: OverlayParts,
     limiter: RestartLimiter,
     pending_restart: bool,
     color_offset: f64,
@@ -144,6 +165,8 @@ impl Player {
             catalog,
             rng,
             options,
+            health_checks: HealthChecks::Full,
+            overlay_parts: OverlayParts::ALL,
             limiter: RestartLimiter::default(),
             pending_restart: false,
             color_offset: 0.0,
@@ -156,6 +179,128 @@ impl Player {
             renderer: None,
             surface_renderer: None,
         })
+    }
+
+    /// Upper bound for a live trail-length change.
+    ///
+    /// The catalog's largest declared trail is 160 000 points; this guard keeps
+    /// a direct API caller from attempting an unbounded allocation.
+    pub const MAXIMUM_TRAIL_LENGTH: i64 = 1_000_000;
+
+    /// Apply new simulation settings to the running orbit.
+    ///
+    /// The engine state and the trace are kept, so the trajectory continues
+    /// under the new step size and trail capacity. Invalid settings are
+    /// rejected before anything changes.
+    pub fn apply_settings(&mut self, settings: SimulationSettings) -> Result<(), PlayerError> {
+        let mut issues = settings.validation_issues();
+        if settings.trail_length > Self::MAXIMUM_TRAIL_LENGTH {
+            issues.push(format!(
+                "trailLength must not exceed {} points (got {})",
+                Self::MAXIMUM_TRAIL_LENGTH,
+                settings.trail_length
+            ));
+        }
+        if !issues.is_empty() {
+            return Err(PlayerError::Settings(issues));
+        }
+
+        self.engine.step_size = settings.step_size;
+        let capacity = usize::try_from(settings.trail_length.max(1)).unwrap_or(usize::MAX);
+        self.engine.set_trail_capacity(capacity);
+        self.scheduler =
+            SimulationStepScheduler::new(settings.step_size, settings.simulation_speed);
+        self.selection.settings = settings;
+        self.refresh_view(0.0);
+        Ok(())
+    }
+
+    /// Apply a complete set of attractor coefficients to the running orbit.
+    ///
+    /// The map must cover exactly the descriptor's declared parameters and
+    /// every value must be finite. The vector field changes immediately while
+    /// the state and the trace are kept, so the trajectory visibly morphs; a
+    /// non-finite state is rebuilt from the initial one instead.
+    pub fn apply_parameters(
+        &mut self,
+        parameters: &HashMap<String, f64>,
+    ) -> Result<(), PlayerError> {
+        for declared in &self.selection.descriptor.parameters {
+            match parameters.get(&declared.name) {
+                None => {
+                    return Err(PlayerError::Parameters(format!(
+                        "missing parameter '{}'",
+                        declared.name
+                    )));
+                }
+                Some(value) if !value.is_finite() => {
+                    return Err(PlayerError::Parameters(format!(
+                        "parameter '{}' is not finite",
+                        declared.name
+                    )));
+                }
+                Some(_) => {}
+            }
+        }
+        for name in parameters.keys() {
+            if !self
+                .selection
+                .descriptor
+                .parameters
+                .iter()
+                .any(|declared| &declared.name == name)
+            {
+                return Err(PlayerError::Parameters(format!(
+                    "unknown parameter '{name}'"
+                )));
+            }
+        }
+
+        self.selection.parameters = parameters.clone();
+        self.engine.model.parameters = parameters.clone();
+        self.monitor = SimulationHealthMonitor::default();
+        if state_is_finite(self.engine.state()) {
+            self.refresh_view(0.0);
+            Ok(())
+        } else {
+            self.restart_orbit()
+        }
+    }
+
+    /// Rebuild the orbit from the selection's initial state.
+    ///
+    /// The current settings, parameters, camera and selection are kept; the
+    /// trace is cleared and the health monitor starts fresh.
+    pub fn restart_orbit(&mut self) -> Result<(), PlayerError> {
+        self.engine = engine_for(&self.selection)?;
+        self.monitor = SimulationHealthMonitor::default();
+        self.color_offset = 0.0;
+        self.pending_restart = false;
+        self.refresh_view(0.0);
+        Ok(())
+    }
+
+    /// Choose which groups the corner overlay shows.
+    pub fn set_overlay_parts(&mut self, parts: OverlayParts) {
+        self.overlay_parts = parts;
+    }
+
+    /// Switch the health policy of the running player.
+    ///
+    /// A fresh monitor starts its warm-up from zero, and a deferred heal is
+    /// cancelled so the previous policy cannot fire after the switch. A
+    /// non-finite or non-positive divergence limit falls back to `1e6`.
+    pub fn set_health(&mut self, checks: HealthChecks, heal_automatically: bool) {
+        let checks = match checks {
+            HealthChecks::DivergenceOnly { limit } if !limit.is_finite() || limit <= 0.0 => {
+                HealthChecks::DivergenceOnly { limit: 1.0e6 }
+            }
+            other => other,
+        };
+        self.health_checks = checks;
+        self.options.heal_automatically = heal_automatically;
+        self.monitor = SimulationHealthMonitor::default();
+        self.pending_restart = false;
     }
 
     /// Fast-forward the engine by `steps` integration steps.
@@ -202,9 +347,26 @@ impl Player {
 
         let steps = self.scheduler.steps_for_frame_interval(dt);
         for _ in 0..steps {
-            let state = self.engine.advance()?;
-            if let Some(issue) = self.monitor.observe(state) {
-                return self.handle_unhealthy(issue, dt);
+            match self.health_checks {
+                HealthChecks::Full => {
+                    let state = self.engine.advance()?;
+                    if let Some(issue) = self.monitor.observe(state) {
+                        return self.handle_unhealthy(issue, dt);
+                    }
+                }
+                HealthChecks::DivergenceOnly { limit } => {
+                    let outcome = self.engine.advance_if(|state| {
+                        state_is_finite(state) && state_within_limit(state, limit)
+                    })?;
+                    if let StepOutcome::Rejected(state) = outcome {
+                        let issue = if state_is_finite(state) {
+                            SimulationHealthIssue::Diverged
+                        } else {
+                            SimulationHealthIssue::NonFinite
+                        };
+                        return Err(PlayerError::Unhealthy(issue));
+                    }
+                }
             }
         }
 
@@ -270,7 +432,9 @@ impl Player {
 
         let aspect = f64::from(self.width) / f64::from(self.height);
         let view_projection = self.camera.view_projection(aspect);
-        let overlay = OverlayModel::new(&self.selection, self.engine.state()).text();
+        let overlay =
+            OverlayModel::with_parts(&self.selection, self.engine.state(), self.overlay_parts)
+                .text();
         let overlay = self.options.show_overlay.then_some(overlay.as_str());
         let pixels =
             renderer.render(context, self.builder.geometry(), &view_projection, overlay)?;
@@ -315,7 +479,9 @@ impl Player {
 
         let aspect = f64::from(self.width) / f64::from(self.height);
         let view_projection = self.camera.view_projection(aspect);
-        let overlay = OverlayModel::new(&self.selection, self.engine.state()).text();
+        let overlay =
+            OverlayModel::with_parts(&self.selection, self.engine.state(), self.overlay_parts)
+                .text();
         let overlay = self.options.show_overlay.then_some(overlay.as_str());
         let view = frame.texture.create_view(&Default::default());
         renderer.render_to_view(
@@ -366,7 +532,7 @@ impl Player {
 
     /// The corner overlay for the current state.
     pub fn overlay(&self) -> OverlayModel {
-        OverlayModel::new(&self.selection, self.engine.state())
+        OverlayModel::with_parts(&self.selection, self.engine.state(), self.overlay_parts)
     }
 
     /// Combined perspective and view transform for a frame aspect ratio.
@@ -468,6 +634,14 @@ impl fmt::Debug for Player {
             .field("elapsed", &self.elapsed)
             .finish_non_exhaustive()
     }
+}
+
+fn state_is_finite(state: State) -> bool {
+    state.x.is_finite() && state.y.is_finite() && state.z.is_finite()
+}
+
+fn state_within_limit(state: State, limit: f64) -> bool {
+    state.x.abs() <= limit && state.y.abs() <= limit && state.z.abs() <= limit
 }
 
 fn engine_for(selection: &AttractorSelection) -> Result<AttractorEngine, PlayerError> {

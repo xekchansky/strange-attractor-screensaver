@@ -62,6 +62,25 @@ impl TraceBuffer {
         (self.count > 0).then(|| self.storage[(self.head + self.count - 1) % self.capacity])
     }
 
+    /// Change the maximum number of points retained.
+    ///
+    /// The newest `min(len, capacity)` points are kept in oldest-first order;
+    /// growing the capacity does not invent history. `capacity` is clamped to
+    /// at least one point.
+    pub fn resize(&mut self, capacity: usize) {
+        let capacity = capacity.max(1);
+        if capacity == self.capacity {
+            return;
+        }
+        let keep = self.count.min(capacity);
+        let points: Vec<State> = self.iter().skip(self.count - keep).collect();
+        self.storage = vec![points[0]; capacity];
+        self.storage[..keep].copy_from_slice(&points);
+        self.capacity = capacity;
+        self.count = keep;
+        self.head = 0;
+    }
+
     /// Append a point, dropping the oldest one when the buffer is full.
     pub fn append(&mut self, state: State) {
         if self.count < self.capacity {

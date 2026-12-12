@@ -5,6 +5,9 @@
 //! tolerant: an unknown key, an unparsable seed or an unknown backend is
 //! ignored, because a malformed link must never stop the demo from starting.
 
+use attractor_core::{SimulationSettingsOverride, TraceColorMode};
+use attractor_player::OverlayParts;
+
 /// Which GPU backend the page asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Backend {
@@ -16,7 +19,7 @@ pub enum Backend {
 }
 
 /// Options parsed from the page URL.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct DemoOptions {
     /// Attractor id to run; `None` draws a random one from the catalog.
     pub attractor: Option<String>,
@@ -24,6 +27,14 @@ pub struct DemoOptions {
     pub seed: Option<u64>,
     /// Requested rendering backend.
     pub backend: Backend,
+    /// Simulation hyperparameter overrides.
+    pub settings: SimulationSettingsOverride,
+    /// Attractor coefficient overrides, in URL order.
+    pub parameters: Vec<(String, f64)>,
+    /// Explicit health-check state; `None` derives it from the overrides.
+    pub health: Option<bool>,
+    /// Which groups the overlay shows.
+    pub overlay: OverlayParts,
 }
 
 impl DemoOptions {
@@ -44,11 +55,58 @@ impl DemoOptions {
                 "backend" if value.eq_ignore_ascii_case("webgl2") => {
                     options.backend = Backend::WebGl2;
                 }
+                "step" => options.settings.step_size = finite(&value),
+                "speed" => options.settings.simulation_speed = finite(&value),
+                "cam" => options.settings.camera_rotation_speed = finite(&value),
+                "cspeed" => options.settings.trail_color_speed = finite(&value),
+                "trail" => options.settings.trail_length = value.parse().ok(),
+                "mode" => options.settings.color_mode = TraceColorMode::from_name(&value),
+                "health" => {
+                    options.health = match value.as_str() {
+                        "0" | "false" => Some(false),
+                        "1" | "true" => Some(true),
+                        _ => None,
+                    };
+                }
+                "overlay" => {
+                    options.overlay = if value.is_empty() {
+                        OverlayParts::ALL
+                    } else if value.eq_ignore_ascii_case("none") {
+                        OverlayParts::EMPTY
+                    } else {
+                        let parts = OverlayParts::from_names(value.split(','));
+                        if parts.is_empty() {
+                            OverlayParts::ALL
+                        } else {
+                            parts
+                        }
+                    };
+                }
+                key if key.len() > 2 && key.starts_with("p.") => {
+                    if let Some(value) = finite(&value) {
+                        options.parameters.push((key[2..].to_string(), value));
+                    }
+                }
                 _ => {}
             }
         }
         options
     }
+
+    /// Whether the health checks are on.
+    ///
+    /// An explicit `health` key wins. Otherwise a link with a dynamics
+    /// override (`step` or a coefficient) is a study run, so the checks are
+    /// off; a plain link, and one that only changes visual settings, keeps the
+    /// screensaver behaviour.
+    pub fn health_enabled(&self) -> bool {
+        self.health
+            .unwrap_or(self.settings.step_size.is_none() && self.parameters.is_empty())
+    }
+}
+
+fn finite(value: &str) -> Option<f64> {
+    value.parse::<f64>().ok().filter(|value| value.is_finite())
 }
 
 /// Decode `%XX` escapes and `+` the way `URLSearchParams` writes them.
@@ -95,6 +153,7 @@ fn hex_value(byte: u8) -> Option<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use attractor_core::TraceColorMode;
 
     #[test]
     fn an_empty_query_keeps_the_defaults() {
@@ -190,6 +249,43 @@ mod tests {
     }
 
     #[test]
+    fn simulation_and_coefficient_overrides_are_parsed() {
+        let options = DemoOptions::parse(
+            "?step=0.006&speed=2&cam=0.2&cspeed=0.1&trail=6000&mode=age&p.r=27.5&p.nope=1",
+        );
+        assert_eq!(options.settings.step_size, Some(0.006));
+        assert_eq!(options.settings.simulation_speed, Some(2.0));
+        assert_eq!(options.settings.camera_rotation_speed, Some(0.2));
+        assert_eq!(options.settings.trail_color_speed, Some(0.1));
+        assert_eq!(options.settings.trail_length, Some(6000));
+        assert_eq!(options.settings.color_mode, Some(TraceColorMode::Age));
+        assert_eq!(
+            options.parameters,
+            vec![("r".to_string(), 27.5), ("nope".to_string(), 1.0)]
+        );
+    }
+
+    #[test]
+    fn non_finite_and_unparsable_values_are_ignored() {
+        let options = DemoOptions::parse("?step=nan&speed=inf&trail=abc&mode=rainbow&p.r=NaN");
+        assert!(options.settings.step_size.is_none());
+        assert!(options.settings.simulation_speed.is_none());
+        assert!(options.settings.trail_length.is_none());
+        assert!(options.settings.color_mode.is_none());
+        assert!(options.parameters.is_empty());
+    }
+
+    #[test]
+    fn health_defaults_to_on_unless_a_dynamics_override_is_present() {
+        assert!(DemoOptions::parse("?attractor=lorenz&seed=1").health_enabled());
+        assert!(DemoOptions::parse("?cam=0.2&mode=age").health_enabled());
+        assert!(!DemoOptions::parse("?p.r=27").health_enabled());
+        assert!(!DemoOptions::parse("?step=0.006").health_enabled());
+        assert!(DemoOptions::parse("?step=0.006&health=1").health_enabled());
+        assert!(!DemoOptions::parse("?health=0").health_enabled());
+    }
+
+    #[test]
     fn a_truncated_escape_is_kept_verbatim() {
         assert_eq!(
             DemoOptions::parse("?attractor=sprott%2")
@@ -201,5 +297,26 @@ mod tests {
             DemoOptions::parse("?attractor=%zz").attractor.as_deref(),
             Some("%zz")
         );
+    }
+
+    #[test]
+    fn the_overlay_key_selects_the_parts() {
+        assert_eq!(
+            DemoOptions::parse("?overlay=name,state").overlay,
+            OverlayParts::from_names(["name", "state"])
+        );
+        assert_eq!(
+            DemoOptions::parse("?overlay=none").overlay,
+            OverlayParts::EMPTY
+        );
+        assert_eq!(DemoOptions::parse("?overlay=").overlay, OverlayParts::ALL);
+        assert_eq!(
+            DemoOptions::parse("?overlay=name,nonsense").overlay,
+            OverlayParts {
+                name: true,
+                ..OverlayParts::EMPTY
+            }
+        );
+        assert_eq!(DemoOptions::parse("").overlay, OverlayParts::ALL);
     }
 }

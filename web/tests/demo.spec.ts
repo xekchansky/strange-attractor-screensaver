@@ -11,6 +11,7 @@ interface DemoState {
   seed: string;
   stage: string;
   error: string;
+  paused: boolean;
 }
 
 function demoState(page: Page) {
@@ -81,7 +82,7 @@ function litPixels(screenshot: Buffer): number {
  */
 async function hideChrome(page: Page) {
   await page.evaluate(() => {
-    for (const id of ["controls", "overlay"]) {
+    for (const id of ["drawer-toggle", "overlay", "panel", "notice"]) {
       document.getElementById(id)?.setAttribute("style", "visibility: hidden");
     }
   });
@@ -97,6 +98,16 @@ function collectErrors(page: Page): string[] {
   });
   page.on("pageerror", (error) => errors.push(String(error)));
   return errors;
+}
+
+/** Open the controls drawer unless it is already open (the desktop default). */
+async function openDrawer(page: Page) {
+  const isOpen = await page
+    .locator("#panel")
+    .evaluate((element) => element.classList.contains("open"));
+  if (!isOpen) {
+    await openDrawer(page);
+  }
 }
 
 test("the forced WebGL2 fallback renders an animated, non-blank canvas", async ({ page }) => {
@@ -168,6 +179,7 @@ test("the page exposes crawlable metadata and the SEO files", async ({ page }) =
     /странными аттракторами/i,
   );
 
+  await openDrawer(page);
   const source = page.locator("#source");
   await expect(source).toBeVisible();
   await expect(source).toHaveAttribute(
@@ -192,4 +204,133 @@ test("the page exposes crawlable metadata and the SEO files", async ({ page }) =
   const sitemap = await page.request.get(`${origin}/sitemap.xml`);
   expect(sitemap.ok()).toBeTruthy();
   expect(await sitemap.text()).toContain("strange-attractor-screensaver");
+});
+
+/** Set a range input through the DOM; Playwright's fill() rejects type=range. */
+async function setRange(page: Page, selector: string, value: string) {
+  await page.locator(selector).evaluate((element, next) => {
+    const input = element as HTMLInputElement;
+    input.value = next;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
+}
+
+test("the panel changes the colour mode and the URL", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await page.locator("#visual-fields select").selectOption("age");
+  await expect(page).toHaveURL(/mode=age/);
+  await expect(page).not.toHaveURL(/health=0/);
+  await waitForFrames(page, errors, 20);
+  expect(errors).toEqual([]);
+});
+
+test("a dynamics edit turns health off, a visual edit does not", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await setRange(page, '#visual-fields input[data-key="cam"]', "0.2");
+  await expect(page.locator("#health")).toBeChecked();
+  await setRange(page, '#simulation-fields input[data-key="step"]', "0.006");
+  await expect(page.locator("#health")).not.toBeChecked();
+  await expect(page).toHaveURL(/health=0/);
+  await setRange(
+    page,
+    '#parameter-fields [data-name="r"] input[type=range]',
+    "25",
+  );
+  await expect(page).toHaveURL(/p\.r=25/);
+  await expect(
+    page.locator('#parameter-fields [data-name="r"] input[type=number]'),
+  ).toHaveValue("25");
+});
+
+test("restore defaults removes every override key", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto(
+    "/index.html?backend=webgl2&attractor=lorenz&seed=42&step=0.006&p.r=25",
+  );
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await page.locator("#restore-defaults").click();
+  await expect(page).not.toHaveURL(/step=/);
+  await expect(page).not.toHaveURL(/p\.r=/);
+  await expect(page.locator("#health")).toBeChecked();
+});
+
+test("share copies the current link", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await setRange(page, '#visual-fields input[data-key="cspeed"]', "0.2");
+  await page.locator("#share").click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toBe(page.url());
+});
+
+test("a diverging coefficient freezes the last good orbit and recovers", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  const field = page.locator(
+    '#parameter-fields [data-name="r"] input[type=number]',
+  );
+  await field.fill("1000000000");
+  await expect(page.locator("#notice")).toBeVisible({ timeout: 15_000 });
+  expect(await demoState(page).then((state) => state.paused)).toBe(true);
+
+  await field.fill("28");
+  await expect(page.locator("#notice")).toBeHidden();
+  await waitForFrames(page, errors, 20);
+  expect(errors).toEqual([]);
+});
+
+test("the attractor picker filters inside the drawer", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&seed=7");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await page.locator("#search").fill("chua");
+  await expect(page.locator("#attractor-list button")).toHaveCount(2);
+  await page.getByRole("option", { name: "Chua", exact: true }).click();
+  await page.waitForURL(/attractor=chua/);
+  await waitForFrames(page, errors, 10);
+  expect(errors).toEqual([]);
+});
+
+test("overlay parts can be turned off and hide the overlay entirely", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.goto("/index.html?backend=webgl2&attractor=lorenz&seed=42");
+  await waitForFrames(page, errors);
+  await openDrawer(page);
+  await expect(page.locator("#overlay")).toContainText("dX/dt");
+
+  await page
+    .locator('#overlay-fields input[data-overlay="formulas"]')
+    .uncheck();
+  await expect(page).toHaveURL(/overlay=/);
+  await expect(page.locator("#overlay")).not.toContainText("dX/dt");
+  await expect(page.locator("#overlay")).toContainText("Lorenz");
+
+  for (const part of ["name", "parameters", "state"]) {
+    await page
+      .locator(`#overlay-fields input[data-overlay="${part}"]`)
+      .uncheck();
+  }
+  await expect(page).toHaveURL(/overlay=none/);
+  await expect(page.locator("#overlay")).toBeHidden();
+  expect(errors).toEqual([]);
 });

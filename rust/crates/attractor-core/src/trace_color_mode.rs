@@ -33,4 +33,23 @@ impl TraceColorMode {
             Self::Spatial => "spatial",
         }
     }
+
+    /// Parse a mode from its stable lowercase name.
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.as_str() == name)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_name_round_trips_and_unknown_names_are_rejected() {
+        for mode in TraceColorMode::ALL {
+            assert_eq!(TraceColorMode::from_name(mode.as_str()), Some(mode));
+        }
+        assert_eq!(TraceColorMode::from_name("rainbow"), None);
+        assert_eq!(TraceColorMode::from_name("Trail"), None);
+    }
 }

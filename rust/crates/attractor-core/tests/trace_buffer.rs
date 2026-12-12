@@ -93,3 +93,31 @@ fn indexing_past_the_oldest_point_panics() {
     buffer.append(point(1.0));
     let _ = buffer[2];
 }
+
+#[test]
+fn resizing_keeps_the_newest_points_in_order() {
+    let mut buffer = TraceBuffer::new(5, point(0.0));
+    for value in 1..=5 {
+        buffer.append(point(f64::from(value)));
+    }
+    buffer.resize(3);
+    assert_eq!(buffer.capacity(), 3);
+    assert_eq!(coordinates(&buffer), [3.0, 4.0, 5.0]);
+
+    buffer.resize(10);
+    assert_eq!(buffer.capacity(), 10);
+    assert_eq!(
+        coordinates(&buffer),
+        [3.0, 4.0, 5.0],
+        "growing the capacity does not invent history"
+    );
+}
+
+#[test]
+fn a_zero_capacity_is_raised_to_one_without_losing_the_newest_point() {
+    let mut buffer = TraceBuffer::new(4, point(0.0));
+    buffer.append(point(1.0));
+    buffer.resize(0);
+    assert_eq!(buffer.capacity(), 1);
+    assert_eq!(coordinates(&buffer), [1.0]);
+}
