@@ -14,7 +14,9 @@ file, and commit atomically.
   (2026-12-12)
 - Last completed change: **I21 — shell display and seed dedup** (2026-12-12)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
-  the per-iteration notes below and in design §9.
+  the per-iteration notes below and in design §9; unscheduled product ideas
+  (web colour schemes, a web parameter panel, native settings windows) are in
+  `docs/roadmap.md`.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
   scheduled with the reviewer after I8 (design §6).
 - Linux manual checklist: `shells/linux/README.md`, scheduled with the
