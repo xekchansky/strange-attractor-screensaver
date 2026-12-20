@@ -12,6 +12,7 @@
 //! `/c` and `/p`, and a release build is renamed to `StrangeAttractor.scr`.
 
 pub mod args;
+pub mod dialog_model;
 pub mod text;
 #[cfg(windows)]
 pub mod windows;

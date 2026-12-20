@@ -20,12 +20,14 @@
 use std::error::Error;
 use std::ffi::{CString, c_char, c_void};
 use std::fmt;
+use std::path::Path;
 
 use attractor_core::catalog::{self, CatalogError};
-use attractor_core::{RandomizerError, SplitMix64, randomizer};
+use attractor_core::{RandomizerError, SplitMix64};
 use attractor_gpu::{GpuContext, GpuError, SurfaceTarget};
 use attractor_player::{Player, PlayerError, PlayerOptions, RestartOutcome, TickEvent};
 use attractor_shell::seed::time_seed;
+use attractor_shell::{SelectionError, Settings, selection};
 
 pub mod android_support;
 
@@ -409,6 +411,7 @@ pub unsafe extern "C" fn attractor_player_last_error(
 enum CreateError {
     Catalog(CatalogError),
     EmptyCatalog,
+    Selection(SelectionError),
     Player(PlayerError),
 }
 
@@ -419,6 +422,7 @@ impl fmt::Display for CreateError {
             Self::EmptyCatalog => {
                 write!(formatter, "the attractor catalog has no runnable entries")
             }
+            Self::Selection(error) => write!(formatter, "cannot select an attractor: {error}"),
             Self::Player(error) => write!(formatter, "{error}"),
         }
     }
@@ -429,6 +433,7 @@ impl Error for CreateError {
         match self {
             Self::Catalog(error) => Some(error),
             Self::EmptyCatalog => None,
+            Self::Selection(error) => Some(error),
             Self::Player(error) => Some(error),
         }
     }
@@ -449,6 +454,33 @@ impl From<GpuError> for CreateError {
 impl From<RandomizerError> for CreateError {
     fn from(error: RandomizerError) -> Self {
         Self::Player(PlayerError::Randomizer(error))
+    }
+}
+
+impl From<SelectionError> for CreateError {
+    fn from(error: SelectionError) -> Self {
+        Self::Selection(error)
+    }
+}
+
+/// Read the settings file, falling back to defaults on any problem.
+///
+/// A missing, unreadable or corrupt file never blocks the saver; the log
+/// carries the path that was tried, which is what the macOS feasibility
+/// check reads.
+fn load_settings(path: Option<&Path>) -> Settings {
+    let Some(path) = path else {
+        return Settings::default();
+    };
+    match Settings::load(path) {
+        Ok(settings) => {
+            log::info!("settings loaded from {}", path.display());
+            settings
+        }
+        Err(error) => {
+            log::warn!("cannot read {}: {error}", path.display());
+            Settings::default()
+        }
     }
 }
 
@@ -478,17 +510,21 @@ fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, Cr
     } else {
         options.seed
     };
+    let settings = load_settings(Settings::environment_path().as_deref());
     let mut rng = SplitMix64::new(seed);
-    let selection = randomizer::select_from_catalog(&descriptors, &mut rng)?;
+    let selection = selection::choose(&settings, &descriptors, &mut rng)?;
+    let restart_catalog = settings.resolve_pool(&descriptors);
 
     let player = Player::new(
         selection,
-        descriptors,
+        restart_catalog,
         PlayerOptions {
             heal_automatically: true,
             width: options.width,
             height: options.height,
             overlay_scale: options.overlay_scale,
+            show_overlay: settings.show_overlay,
+            color_mode: settings.color_mode,
             ..PlayerOptions::default()
         },
         rng,
@@ -500,4 +536,61 @@ fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, Cr
         context,
         last_error: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::PathBuf;
+
+    fn temporary_path() -> PathBuf {
+        let unique = format!(
+            "attractor-ffi-settings-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("the clock is after the epoch")
+                .as_nanos()
+        );
+        std::env::temp_dir().join(unique).join("settings.json")
+    }
+
+    #[test]
+    fn a_missing_path_loads_the_defaults() {
+        assert_eq!(load_settings(None), Settings::default());
+        assert_eq!(load_settings(Some(&temporary_path())), Settings::default());
+    }
+
+    #[test]
+    fn a_file_loads_its_pin_pool_mode_and_overlay() {
+        let path = temporary_path();
+        std::fs::create_dir_all(path.parent().expect("the path has a parent"))
+            .expect("creates the directory");
+        std::fs::write(
+            &path,
+            r#"{"attractor":"lorenz","attractors":["lorenz"],"color_mode":"depth","show_overlay":false}"#,
+        )
+        .expect("writes the file");
+        let settings = load_settings(Some(&path));
+        assert_eq!(settings.attractor.as_deref(), Some("lorenz"));
+        assert_eq!(settings.attractors, ["lorenz"]);
+        assert_eq!(
+            settings.color_mode,
+            Some(attractor_core::TraceColorMode::Depth)
+        );
+        assert!(!settings.show_overlay);
+        std::fs::remove_dir_all(path.parent().expect("the path has a parent"))
+            .expect("removes the directory");
+    }
+
+    #[test]
+    fn a_corrupt_file_loads_the_defaults() {
+        let path = temporary_path();
+        std::fs::create_dir_all(path.parent().expect("the path has a parent"))
+            .expect("creates the directory");
+        std::fs::write(&path, "{not json}").expect("writes the file");
+        assert_eq!(load_settings(Some(&path)), Settings::default());
+        std::fs::remove_dir_all(path.parent().expect("the path has a parent"))
+            .expect("removes the directory");
+    }
 }

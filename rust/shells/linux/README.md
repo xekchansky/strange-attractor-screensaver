@@ -81,14 +81,27 @@ $XDG_CONFIG_HOME/strange-attractor/settings.json   # usually ~/.config/...
 
 ```json
 {
-  "attractor": "lorenz"
+  "attractor": "lorenz",
+  "attractors": ["lorenz", "aizawa", "hadley"],
+  "color_mode": "age",
+  "show_overlay": false
 }
 ```
 
 An absent file, an empty value or an id that is not in the catalog means
-"random attractor on every launch". Unknown keys are ignored. The catalog ids
-are the ones the web demo and the other shells list (`lorenz`, `aizawa`,
-`chua`, `thomas`, …).
+"random attractor on every launch". `attractors` is the random pool: absent or
+empty means the whole catalog, ids outside the catalog are ignored, and a
+pinned `attractor` runs even when the pool excludes it. The pool also limits
+the attractors a health-monitor restart may install. `color_mode` is one of
+`trail`, `age`, `depth` or `spatial` and survives restarts; absent keeps the
+mode the attractor was drawn with. `show_overlay` defaults to `true`. An empty
+file (`{}`) is valid and means all defaults; unknown keys are ignored. The
+catalog ids are the ones the web demo and the other shells list (`lorenz`,
+`aizawa`, `chua`, `thomas`, …).
+
+macOS reads the same format from
+`~/Library/Application Support/StrangeAttractor/settings.json`; Windows uses
+`%APPDATA%\StrangeAttractor\settings.json` and adds a settings window for it.
 
 ## Behaviour
 

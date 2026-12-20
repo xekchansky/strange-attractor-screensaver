@@ -6,7 +6,7 @@ use std::fmt;
 use attractor_core::{
     AttractorDescriptor, AttractorEngine, AttractorSelection, IntegrationMethod, RestartLimiter,
     SimulationHealthIssue, SimulationHealthMonitor, SimulationSettings, SimulationStepScheduler,
-    SplitMix64, State, StepOutcome, randomizer,
+    SplitMix64, State, StepOutcome, TraceColorMode, randomizer,
 };
 use attractor_gpu::{FrameRenderer, GpuContext, SAMPLE_COUNT, SurfaceTarget};
 use attractor_view::{
@@ -35,6 +35,12 @@ pub struct PlayerOptions {
     pub overlay_scale: f32,
     /// Draw the formula overlay into captured and presented frames.
     pub show_overlay: bool,
+    /// Override the colour mode sampled with the selection.
+    ///
+    /// `None` keeps the sampled mode. A set mode is applied at construction
+    /// and again to every selection a heal or a restart installs, so the
+    /// user's visual choice outlives the attractor.
+    pub color_mode: Option<TraceColorMode>,
     /// Multisample count of the render target.
     pub sample_count: u32,
 }
@@ -49,6 +55,7 @@ impl Default for PlayerOptions {
             height: 900,
             overlay_scale: 1.0,
             show_overlay: true,
+            color_mode: None,
             sample_count: SAMPLE_COUNT,
         }
     }
@@ -136,7 +143,7 @@ impl Player {
     /// seeds the camera and every later restart; a pinned
     /// [`PlayerOptions::camera_azimuth`] consumes no draw.
     pub fn new(
-        selection: AttractorSelection,
+        mut selection: AttractorSelection,
         catalog: Vec<AttractorDescriptor>,
         options: PlayerOptions,
         mut rng: SplitMix64,
@@ -148,6 +155,9 @@ impl Player {
                     height: options.height,
                 },
             ));
+        }
+        if let Some(mode) = options.color_mode {
+            selection.settings.color_mode = mode;
         }
         let engine = engine_for(&selection)?;
         let camera = camera_for(&options, &mut rng);
@@ -191,7 +201,8 @@ impl Player {
     ///
     /// The engine state and the trace are kept, so the trajectory continues
     /// under the new step size and trail capacity. Invalid settings are
-    /// rejected before anything changes.
+    /// rejected before anything changes. A later heal returns the colour mode
+    /// to [`PlayerOptions::color_mode`] when that override is set.
     pub fn apply_settings(&mut self, settings: SimulationSettings) -> Result<(), PlayerError> {
         let mut issues = settings.validation_issues();
         if settings.trail_length > Self::MAXIMUM_TRAIL_LENGTH {
@@ -587,7 +598,10 @@ impl Player {
     }
 
     fn replace_selection(&mut self) -> Result<(), PlayerError> {
-        let selection = randomizer::select_from_catalog(&self.catalog, &mut self.rng)?;
+        let mut selection = randomizer::select_from_catalog(&self.catalog, &mut self.rng)?;
+        if let Some(mode) = self.options.color_mode {
+            selection.settings.color_mode = mode;
+        }
         let engine = engine_for(&selection)?;
         let camera = camera_for(&self.options, &mut self.rng);
         let scheduler = SimulationStepScheduler::new(

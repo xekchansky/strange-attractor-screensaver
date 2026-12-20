@@ -84,6 +84,9 @@ pub async fn start(
             // wasm build ever enables the `text` feature.
             overlay_scale: 1.0,
             show_overlay: false,
+            // The panel sets the mode through `apply_settings`, so the
+            // construction-time override stays off.
+            color_mode: None,
             sample_count,
         },
         SplitMix64::new(seed),

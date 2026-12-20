@@ -10,14 +10,13 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I22 — web live controls and shareable state**
-  (2026-12-13)
-- Last completed change: **I22 — web live controls and shareable state**
-  (2026-12-13)
+- Last completed iteration: **I23 — native settings: schema, Windows dialog,
+  macOS file support** (2026-12-20)
+- Last completed change: **I23 — native settings** (2026-12-20)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9; the remaining unscheduled
-  product ideas (colour palettes, native settings windows, sessionStorage URL
-  alternatives) are in `docs/roadmap.md`.
+  product ideas (the macOS configure sheet, a Linux settings UI, colour
+  palettes, sessionStorage URL alternatives) are in `docs/roadmap.md`.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
   scheduled with the reviewer after I8 (design §6).
 - Linux manual checklist: `shells/linux/README.md`, scheduled with the
@@ -210,6 +209,9 @@ and I11 add them back against `attractor-wasm` and the Android shell.
   two catalog entries visually distinct.
 - [x] I21 — shell display and seed dedup (done; 2026-12-12)
 - [x] I22 — web live controls and shareable state (done; 2026-12-13)
+- [x] I23 — native settings: schema, Windows dialog, macOS file support
+  (done; 2026-12-20; manual: Windows dialog checklist and the macOS
+  feasibility pass remain with the reviewer)
 
 ## Swift oracle
 
@@ -1237,3 +1239,52 @@ plain `git checkout` of the tag is enough.
   static server serves every asset. Deferred: named colour palettes, native
   settings reuse of the override layer, sessionStorage links, and the manual
   Chrome/Safari/Firefox pass.
+- **I23 native settings (2026-12-20)**: the shared settings model grew from
+  one pin to the native configuration the roadmap asked for. Design and plan:
+  `docs/superpowers/specs/2026-12-20-native-settings-design.md` and
+  `docs/superpowers/plans/2026-12-20-native-settings.md`.
+  `Settings` gained `attractors` (the random pool), `color_mode` and
+  `show_overlay`; the default file is still `{}` (a `true` overlay and an
+  empty pool are not serialized), unknown keys are still ignored, and a bad
+  `color_mode` value makes the file unreadable exactly like malformed JSON,
+  so every shell falls back to defaults.
+  `Settings::resolve_pool` trims and deduplicates ids, keeps catalog order
+  (the seed contract), and falls back to the whole catalog — with one warning
+  — when the pool is absent, empty or names nothing valid.
+  `selection::choose` draws from the pool; a pin still wins outside it.
+  `PlayerOptions::color_mode` is applied at construction and to every
+  selection `replace_selection` installs, so a heal keeps the chosen mode,
+  and every construction site passes the pooled descriptors as the player's
+  restart catalog, so a heal never leaves the pool. `attractor-shell::Display`
+  wires overlay, mode and pool for the Windows and Linux shells.
+  macOS has a settings home now: `environment_config_root` gained the macOS
+  branch (`~/Library/Application Support/StrangeAttractor/settings.json`,
+  the directory name shared with Windows), and `attractor-ffi::create_player`
+  loads the file, logs `settings loaded from …` at info level and applies
+  pin, pool, mode and overlay. Android is unchanged: its environment path is
+  `None`, so the JNI path keeps its own `settings_from_id`.
+  The Windows `/c` dialog is now four controls: the pin combo, a
+  check-box pool list (`SysListView32` with `LVS_EX_CHECKBOXES`, the
+  `Win32_UI_Controls` feature and one `InitCommonControlsEx` per process),
+  Select all / Clear all, a colour-mode combo and the overlay check box.
+  Its rules — checks from a pool (stale ids check every box, matching the
+  runtime), pool from checks (all or none saves as absent, i.e. every
+  attractor), and the mode labels — live in the platform-neutral
+  `dialog_model` and are unit-tested on every OS; the Win32 procedure only
+  moves data.
+  Verified with `cargo fmt --check`, workspace clippy,
+  `cargo test --workspace`, the Windows, Linux, Android and wasm
+  cross-clippy commands, and the Windows and Linux noop self-tests. The
+  Win32 dialog and the macOS feasibility pass are manual and stay on the
+  checklists. The macOS check is behavioural, not log-based: the `log` crate
+  has no logger installed in the `.saver` process, so the FFI's `info` line
+  is a no-op there; the pass starts the built `.saver` from System Settings
+  with a pinned, overlay-off, age-mode file and confirms the pinned attractor
+  in grayscale with no corner text (the overlay default is on, so its
+  absence proves the file was read). The macOS read path is expected to work
+  because `Application Support` is not TCC-protected and the `.saver` carries
+  no App Sandbox entitlement, and the fallback — passing the values from the
+  Swift host — is deferred until the check fails.
+  Deferred: the macOS configure sheet, a Linux settings UI, and named colour
+  palettes (the "scheme" question now has the engine's four modes as its
+  answer).

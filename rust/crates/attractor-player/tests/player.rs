@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use attractor_core::{
     AttractorDescriptor, AttractorSelection, DebugConfig, SimulationHealthIssue, SplitMix64, State,
-    catalog,
+    TraceColorMode, catalog,
 };
 use attractor_gpu::{GpuContext, lit_pixels};
 use attractor_player::{
@@ -210,6 +210,65 @@ fn a_degenerate_run_is_replaced_when_healing_is_on() {
         "the collapsed run must be replaced"
     );
     assert!(player.frames_simulated() > 0);
+}
+
+#[test]
+fn the_chosen_colour_mode_survives_a_heal() {
+    let mut selection = lorenz();
+    selection.initial_state = State::new(0.0, 0.0, 0.0);
+    selection.settings.color_mode = TraceColorMode::Trail;
+    let options = PlayerOptions {
+        heal_automatically: true,
+        color_mode: Some(TraceColorMode::Age),
+        ..pinned_options()
+    };
+    let mut player = Player::new(selection, validated_catalog(), options, SplitMix64::new(2))
+        .expect("the player builds");
+    assert_eq!(player.selection().settings.color_mode, TraceColorMode::Age);
+
+    let mut event = TickEvent::Advanced;
+    for _ in 0..5_000 {
+        event = player.tick(0.1).expect("healing keeps the run going");
+        if event != TickEvent::Advanced {
+            break;
+        }
+    }
+    assert_eq!(
+        event,
+        TickEvent::Restarted,
+        "the collapsed run must be replaced"
+    );
+    assert_eq!(
+        player.selection().settings.color_mode,
+        TraceColorMode::Age,
+        "the user's colour mode must outlive the heal"
+    );
+}
+
+#[test]
+fn a_heal_stays_inside_the_restart_catalog() {
+    let mut selection = lorenz();
+    selection.initial_state = State::new(0.0, 0.0, 0.0);
+    let only_aizawa: Vec<_> = validated_catalog()
+        .into_iter()
+        .filter(|descriptor| descriptor.id == "aizawa")
+        .collect();
+    let options = PlayerOptions {
+        heal_automatically: true,
+        ..pinned_options()
+    };
+    let mut player = Player::new(selection, only_aizawa, options, SplitMix64::new(2))
+        .expect("the player builds");
+
+    let mut event = TickEvent::Advanced;
+    for _ in 0..5_000 {
+        event = player.tick(0.1).expect("healing keeps the run going");
+        if event != TickEvent::Advanced {
+            break;
+        }
+    }
+    assert_eq!(event, TickEvent::Restarted);
+    assert_eq!(player.selection().descriptor.id, "aizawa");
 }
 
 #[test]

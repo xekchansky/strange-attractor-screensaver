@@ -52,13 +52,20 @@ The settings file is plain JSON, so it can be edited without the picker:
 
 ```json
 {
-  "attractor": "lorenz"
+  "attractor": "lorenz",
+  "attractors": ["lorenz", "aizawa", "hadley"],
+  "color_mode": "age",
+  "show_overlay": false
 }
 ```
 
 An absent file, an empty value or an id that is not in the catalog means
-"random attractor on every launch". Unknown keys are ignored, so the format can
-grow.
+"random attractor on every launch". `attractors` is the random pool: an absent
+or empty list means the whole catalog, and an id outside the catalog is
+ignored. A pinned `attractor` runs even when the pool excludes it. `color_mode`
+is one of `trail`, `age`, `depth` or `spatial`; absent keeps the mode the
+attractor was drawn with. `show_overlay` defaults to `true`. Unknown keys are
+ignored, so the format can grow.
 
 ## Self-test
 
@@ -87,6 +94,14 @@ capture it; from a terminal, pipe the command (`… --self-test | Out-String`).
 - [ ] **Settings…** lists every catalog attractor; choosing one and pressing OK
       writes `%APPDATA%\StrangeAttractor\settings.json`, and the next run starts
       that attractor.
+- [ ] The settings window's **Random pool** list has one check box per
+      attractor, checked from the file; **Select all** and **Clear all** flip
+      every box; a subset saved and then re-opened shows the same boxes, and a
+      saver run draws only from the checked attractors.
+- [ ] The **Colour mode** combo's "Age" makes the trail fade black to white,
+      and the choice survives a health-monitor restart.
+- [ ] Clearing **Show the formula overlay** removes the corner text from the
+      next run.
 - [ ] Editing the file to an unknown id falls back to random attractors.
 - [ ] Idle timeout covers every monitor with its own attractor and camera.
 - [ ] Any key press, mouse button, wheel notch or pointer motion ends the

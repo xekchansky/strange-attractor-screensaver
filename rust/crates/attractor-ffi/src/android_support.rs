@@ -75,6 +75,7 @@ pub fn settings_from_id(id: &str) -> Settings {
     let id = id.trim();
     Settings {
         attractor: (!id.is_empty()).then(|| id.to_owned()),
+        ..Settings::default()
     }
 }
 

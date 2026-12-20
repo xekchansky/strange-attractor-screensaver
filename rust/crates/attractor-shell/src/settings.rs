@@ -1,11 +1,13 @@
 //! The settings file every shell reads.
 //!
-//! Windows keeps it under `%APPDATA%\StrangeAttractor\settings.json`; Linux
-//! follows the XDG base directory spec and keeps it under
+//! Windows keeps it under `%APPDATA%\StrangeAttractor\settings.json`, macOS
+//! under `~/Library/Application Support/StrangeAttractor/settings.json`, and
+//! Linux follows the XDG base directory spec and keeps it under
 //! `$XDG_CONFIG_HOME/strange-attractor/settings.json` (usually
-//! `~/.config/strange-attractor/settings.json`). Only the attractor choice is
-//! stored today; the format is plain JSON with unknown keys ignored, so a
-//! later build may add fields without breaking an older one.
+//! `~/.config/strange-attractor/settings.json`). The file stores the pinned
+//! attractor, the random pool, the colour mode and the overlay toggle; it is
+//! plain JSON with unknown keys ignored and an absent key meaning the
+//! default, so a later build may add fields without breaking an older one.
 
 use std::error::Error;
 use std::fmt;
@@ -13,26 +15,52 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use attractor_core::AttractorDescriptor;
+use attractor_core::{AttractorDescriptor, TraceColorMode};
 use serde::{Deserialize, Serialize};
 
 /// Directory under the platform's configuration root that holds the file.
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 pub const DIRECTORY_NAME: &str = "StrangeAttractor";
 /// Directory under the platform's configuration root that holds the file.
-#[cfg(not(target_os = "windows"))]
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub const DIRECTORY_NAME: &str = "strange-attractor";
 /// Name of the settings file inside [`DIRECTORY_NAME`].
 pub const FILE_NAME: &str = "settings.json";
 
 /// Everything the user can choose.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     /// Attractor id to pin; `None` (or an unknown id) draws a random one on
     /// every launch.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub attractor: Option<String>,
+    /// Attractors the random draw may choose; empty means the whole catalog.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub attractors: Vec<String>,
+    /// Colour mode override; `None` keeps the mode sampled with the
+    /// attractor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_mode: Option<TraceColorMode>,
+    /// Draw the formula overlay; `true` unless the user turns it off.
+    #[serde(skip_serializing_if = "is_true")]
+    pub show_overlay: bool,
+}
+
+/// Serde predicate that omits the default-on overlay flag.
+fn is_true(value: &bool) -> bool {
+    *value
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            attractor: None,
+            attractors: Vec::new(),
+            color_mode: None,
+            show_overlay: true,
+        }
+    }
 }
 
 impl Settings {
@@ -62,10 +90,23 @@ impl Settings {
             let home = std::env::var_os("HOME").map(PathBuf::from);
             Self::config_root(xdg.as_deref(), home.as_deref())
         }
-        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+        #[cfg(target_os = "macos")]
+        {
+            let home = std::env::var_os("HOME").map(PathBuf::from);
+            Self::apple_config_root(home.as_deref())
+        }
+        #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
         {
             None
         }
+    }
+
+    /// The macOS configuration root: `~/Library/Application Support`.
+    ///
+    /// Splitting the environment lookup from the rule keeps it testable on
+    /// every development OS, like [`Settings::config_root`].
+    pub fn apple_config_root(home: Option<&Path>) -> Option<PathBuf> {
+        home.map(|home| home.join("Library").join("Application Support"))
     }
 
     /// Resolve the configuration root the way the XDG spec does.
@@ -118,6 +159,35 @@ impl Settings {
             .filter(|id| !id.is_empty())?;
         catalog.iter().find(|descriptor| descriptor.id == id)
     }
+
+    /// The descriptors a random draw may choose.
+    ///
+    /// The pool is a set of ids: whitespace is trimmed, empty and duplicate
+    /// ids are ignored, and the result keeps catalog order so a seed
+    /// reproduces the same run. An absent or empty pool, and a pool that
+    /// names no catalog attractor, mean the whole catalog.
+    pub fn resolve_pool(&self, catalog: &[AttractorDescriptor]) -> Vec<AttractorDescriptor> {
+        let mut named: Vec<&str> = Vec::new();
+        for id in &self.attractors {
+            let id = id.trim();
+            if !id.is_empty() && !named.contains(&id) {
+                named.push(id);
+            }
+        }
+        if named.is_empty() {
+            return catalog.to_vec();
+        }
+        let pool: Vec<AttractorDescriptor> = catalog
+            .iter()
+            .filter(|descriptor| named.contains(&descriptor.id.as_str()))
+            .cloned()
+            .collect();
+        if pool.is_empty() {
+            log::warn!("the settings pool names no catalog attractor; using the whole catalog");
+            return catalog.to_vec();
+        }
+        pool
+    }
 }
 
 /// A settings file that could not be read, decoded or written.
@@ -153,6 +223,8 @@ impl Error for SettingsError {
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::{AtomicU64, Ordering};
+
+    use attractor_core::TraceColorMode;
 
     use super::*;
 
@@ -229,6 +301,7 @@ mod tests {
         let path = directory.join(FILE_NAME);
         let settings = Settings {
             attractor: Some("lorenz".to_owned()),
+            ..Settings::default()
         };
         settings.save(&path).expect("the settings are written");
         assert_eq!(
@@ -271,10 +344,104 @@ mod tests {
     }
 
     #[test]
+    fn default_settings_write_an_empty_object_and_show_the_overlay() {
+        let settings = Settings::default();
+        assert!(settings.show_overlay);
+        assert!(settings.attractors.is_empty());
+        assert_eq!(settings.color_mode, None);
+        assert_eq!(serde_json::to_string(&settings).expect("encodes"), "{}");
+    }
+
+    #[test]
+    fn the_new_keys_round_trip() {
+        let text = r#"{
+            "attractors": ["lorenz", "aizawa"],
+            "color_mode": "age",
+            "show_overlay": false
+        }"#;
+        let settings: Settings = serde_json::from_str(text).expect("decodes");
+        assert_eq!(settings.attractors, ["lorenz", "aizawa"]);
+        assert_eq!(settings.color_mode, Some(TraceColorMode::Age));
+        assert!(!settings.show_overlay);
+        let encoded = serde_json::to_string(&settings).expect("encodes");
+        let again: Settings = serde_json::from_str(&encoded).expect("round-trips");
+        assert_eq!(again, settings);
+    }
+
+    #[test]
+    fn an_unknown_colour_mode_is_a_decode_error() {
+        assert!(serde_json::from_str::<Settings>(r#"{"color_mode":"rainbow"}"#).is_err());
+    }
+
+    #[test]
+    fn the_macos_root_is_application_support() {
+        let root = Settings::apple_config_root(Some(Path::new("/Users/me")));
+        assert_eq!(
+            root,
+            Some(PathBuf::from("/Users/me/Library/Application Support"))
+        );
+        assert_eq!(Settings::apple_config_root(None), None);
+        let path = Settings::path_in(root.as_deref()).expect("the path is derived");
+        assert!(path.ends_with(Path::new(DIRECTORY_NAME).join(FILE_NAME)));
+    }
+
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    #[test]
+    fn apple_and_windows_share_the_directory_name() {
+        assert_eq!(DIRECTORY_NAME, "StrangeAttractor");
+    }
+
+    #[test]
+    fn a_pool_selects_a_catalog_ordered_subset() {
+        let catalog = vec![
+            descriptor("lorenz"),
+            descriptor("aizawa"),
+            descriptor("hadley"),
+        ];
+        let settings = Settings {
+            attractors: vec![
+                " hadley ".to_owned(),
+                "lorenz".to_owned(),
+                "hadley".to_owned(),
+                String::new(),
+            ],
+            ..Settings::default()
+        };
+        let pool = settings.resolve_pool(&catalog);
+        let ids: Vec<&str> = pool
+            .iter()
+            .map(|descriptor| descriptor.id.as_str())
+            .collect();
+        assert_eq!(ids, ["lorenz", "hadley"]);
+    }
+
+    #[test]
+    fn an_absent_or_empty_pool_is_the_whole_catalog() {
+        let catalog = vec![descriptor("lorenz"), descriptor("aizawa")];
+        assert_eq!(Settings::default().resolve_pool(&catalog), catalog);
+        let empty = Settings {
+            attractors: vec![String::new()],
+            ..Settings::default()
+        };
+        assert_eq!(empty.resolve_pool(&catalog), catalog);
+    }
+
+    #[test]
+    fn a_fully_stale_pool_falls_back_to_the_catalog() {
+        let catalog = vec![descriptor("lorenz")];
+        let stale = Settings {
+            attractors: vec!["gone".to_owned()],
+            ..Settings::default()
+        };
+        assert_eq!(stale.resolve_pool(&catalog), catalog);
+    }
+
+    #[test]
     fn a_pinned_id_resolves_only_when_it_is_in_the_catalog() {
         let catalog = vec![descriptor("lorenz"), descriptor("aizawa")];
         let pinned = Settings {
             attractor: Some(" lorenz ".to_owned()),
+            ..Settings::default()
         };
         assert_eq!(
             pinned
@@ -284,10 +451,12 @@ mod tests {
         );
         let stale = Settings {
             attractor: Some("thomas".to_owned()),
+            ..Settings::default()
         };
         assert!(stale.resolve(&catalog).is_none());
         let empty = Settings {
             attractor: Some("   ".to_owned()),
+            ..Settings::default()
         };
         assert!(empty.resolve(&catalog).is_none());
         assert!(Settings::default().resolve(&catalog).is_none());

@@ -67,13 +67,18 @@ impl Display {
         let mut rng = SplitMix64::new(seed);
         let selection = selection::choose(settings, catalog, &mut rng)
             .map_err(|error| DisplayError::new(error.to_string()))?;
+        // Restarts draw from the same pool as the first selection, so an
+        // attractor the user excluded never takes the screen.
+        let restart_catalog = settings.resolve_pool(catalog);
         let options = PlayerOptions {
             width,
             height,
             overlay_scale,
+            show_overlay: settings.show_overlay,
+            color_mode: settings.color_mode,
             ..PlayerOptions::default()
         };
-        let player = Player::new(selection, catalog.to_vec(), options, rng)
+        let player = Player::new(selection, restart_catalog, options, rng)
             .map_err(|error| DisplayError::new(error.to_string()))?;
         Ok(Self {
             player,

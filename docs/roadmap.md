@@ -7,7 +7,10 @@ or in what order it lands.
 Items 1 and 2 were delivered by **I22** (2026-12-13): the web panel now
 overrides the colour mode and every simulation setting, each attractor
 coefficient is editable live, and the URL is shareable. What remains of item 1
-is the palette question; item 3 (native settings) is still open.
+is the palette question. Item 3's first slice was delivered by **I23**
+(2026-12-20): the whole native model — attractor pool, colour mode, overlay —
+lives in the shared settings file, the Windows dialog edits it and the macOS
+host reads it; the macOS configure sheet and a Linux UI remain.
 
 ## 1. Web demo: colour-scheme picker — mode picker delivered by I22
 
@@ -51,7 +54,7 @@ hiding it.
 **Affected.** The same web files, plus an explicit override object handed to
 the player/wasm instead of mutating the decoded catalog entry.
 
-## 3. Native settings window (macOS first, then Windows/Linux)
+## 3. Native settings window — first slice delivered by I23
 
 **Wish.** Screen savers on macOS expose an "Options" sheet; ours should let
 the user choose:
@@ -60,53 +63,60 @@ the user choose:
 - which colour schemes the saver may use;
 - whether the formula overlay is shown in the corner.
 
-**Current state.**
+**Current state (after I23).**
 
-- The shared `Settings` file stores only a pinned attractor id
-  (`attractor-shell/src/settings.rs`); unknown keys are ignored and
-  `serde(default)` keeps old files readable, so extending it is
-  backward-compatible.
-- Windows already has a settings dialog (`attractor-windows-saver/src/windows/dialog.rs`),
-  but it exposes only the attractor choice.
-- Linux has no settings UI; the file is hand-edited (recorded as an I10
-  deferred item).
-- The macOS host (`Host/Sources/ScreensaverView.swift`) has no options UI.
-  A legacy `ScreenSaverView` can provide a configure sheet; whether current
-  macOS System Settings still presents it for a third-party `.saver`, and
-  what a screen-saver extension may configure, needs checking first — this
-  is the main feasibility risk of the item.
+- The shared `Settings` file stores the pin (`attractor`), the random pool
+  (`attractors`), the colour mode (`color_mode`) and the overlay toggle
+  (`show_overlay`); unknown keys are ignored and `serde(default)` keeps old
+  files readable. The pool limits both the first draw and every
+  health-monitor restart, and a pin still wins outside the pool.
+- Windows has a settings dialog with all four controls
+  (`attractor-windows-saver/src/windows/dialog.rs`, pure rules in
+  `dialog_model`).
+- Linux has no settings UI; the file is hand-edited (documented in
+  `shells/linux/README.md`, recorded as an I10 deferred item).
+- The macOS host reads the file from
+  `~/Library/Application Support/StrangeAttractor/settings.json` — every
+  setting works without a UI — but it has no options sheet. A legacy
+  `ScreenSaverView` can provide a configure sheet; whether current macOS
+  System Settings still presents it for a third-party `.saver`, and what a
+  screen-saver extension may configure, still needs checking — this is the
+  main feasibility risk of the remaining work.
 
-**Shape.** Extend `Settings` with an attractor allow-list (empty = all), a
-colour-scheme preference, and an overlay toggle; the shells render the same
-model in their own UI. "Which colour schemes" only becomes meaningful after
-the engine supports a user-level scheme override, so item 1's override path
-is a dependency.
+**Shape of what remains.** The macOS configure sheet (feasibility first, then
+a UI that renders the existing model), a Linux settings front-end if one is
+wanted, and — for "which colour schemes" beyond the engine's four modes —
+item 1's named palettes.
 
-**Affected.** `attractor-shell` settings model and selection,
-`attractor-windows-saver` dialog, the macOS host, and a Linux settings
-front-end if one is added.
+**Affected.** `Host/Sources/ScreensaverView.swift` (or a new sheet file) for
+the configure sheet, and a Linux settings front-end if one is added.
 
-## Shared foundation — delivered by I22
+## Shared foundation — delivered by I22, now used by the native shells
 
 `attractor-core` now has `SimulationSettingsOverride` and `attractor-player`
-has `Player::apply_settings`, `apply_parameters` and `restart_orbit`, all
-exercised by the web panel. Native settings can reuse them: the override
-changes inputs, never the RK4 contract. The remaining native work is the
-settings schema, the shell UIs and the macOS configure-sheet feasibility check.
+has `Player::apply_settings`, `apply_parameters`, `restart_orbit` and the
+`PlayerOptions::color_mode` override. The web panel exercises the live paths;
+the native shells apply the file's mode at construction and after every heal.
+The remaining native work is UI: the macOS configure sheet and an optional
+Linux front-end.
 
 ## Suggested order
 
-1. Native settings: schema + Windows dialog first (existing UI), then the
-   macOS configure sheet once its feasibility is confirmed, then Linux.
-2. Named colour palettes in `attractor-view`, if the visitor-facing colour
+1. The macOS configure-sheet feasibility check, then the sheet itself over
+   the existing settings model.
+2. A Linux settings front-end if the hand-edited file proves insufficient.
+3. Named colour palettes in `attractor-view`, if the visitor-facing colour
    choice is still wanted after the mode picker.
 
 ## Open questions to settle per item
 
-- Colour "scheme": engine mode or a new palette/ramp system?
+- Colour "scheme": the engine's four modes answer this for now; whether a
+  palette/ramp system is wanted on top is item 1's remaining question.
 - Should web overrides live in the URL (shareable, long) or only in the
   session (short links, lost on reload)?
-- Should the attractor pool filter random selection only, or also restrict
-  a pinned attractor?
+- ~~Should the attractor pool filter random selection only, or also restrict
+  a pinned attractor?~~ Settled by I23: the pool filters random draws and
+  restarts; an explicit pin wins.
 - Does macOS still present a configure sheet for a third-party `.saver` on
-  macOS 13+, and is it available from System Settings?
+  macOS 13+, and is it available from System Settings? I23 proved the host
+  process can read the settings file; the sheet itself is still unverified.
