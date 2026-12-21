@@ -4,12 +4,12 @@ import QuartzCore
 
 /// Drives one Rust player for one `CAMetalLayer`.
 ///
-/// The player owns the simulation, the camera, the ribbon and the overlay; this
-/// class only translates AppKit lifecycle events into the C ABI: create and
-/// attach on start, tick and draw on a 60 Hz run-loop timer, resize when the
-/// backing size changes, and destroy on stop. A health-monitor verdict and the
-/// restart limiter stay inside the player, so the host has no restart state of
-/// its own.
+/// The player owns the simulation, the camera, the ribbon and the overlay;
+/// this class only translates AppKit lifecycle events into the C ABI: create
+/// and attach on start, tick and draw on a 60 Hz run-loop timer, resize when
+/// the backing size changes, and destroy on stop. The layer belongs to the
+/// screen saver view itself: the engine composites the principal view's layer,
+/// but not a layer inside a subview.
 @MainActor
 final class AttractorPlayerHost {
     /// Structured log, visible with:
@@ -18,7 +18,8 @@ final class AttractorPlayerHost {
         subsystem: "io.github.xekchansky.AttractorSaver",
         category: "player"
     )
-    private let view: MetalSurfaceView
+    private let view: NSView
+    private let metalLayer: CAMetalLayer
     /// The opaque player handle; nil between `stop` and the next `start`.
     private var player: OpaquePointer?
     private var timer: Timer?
@@ -30,8 +31,9 @@ final class AttractorPlayerHost {
     /// frame. Cleared by the next successful call.
     private var reportingFailure = false
 
-    init(view: MetalSurfaceView) {
+    init(view: NSView, layer: CAMetalLayer) {
         self.view = view
+        self.metalLayer = layer
     }
 
     /// Create the player and start the frame loop.
@@ -44,7 +46,7 @@ final class AttractorPlayerHost {
     func start() -> Bool {
         guard player == nil else { return true }
 
-        let size = view.updateDrawableSize()
+        let size = updateDrawableSize()
         var options = AttractorPlayerOptions(
             seed: 0,
             width: size.width,
@@ -56,7 +58,7 @@ final class AttractorPlayerHost {
             logger.error("Cannot start the attractor player: no GPU or no catalog")
             return false
         }
-        let layer = Unmanaged.passUnretained(view.metalLayer).toOpaque()
+        let layer = Unmanaged.passUnretained(metalLayer).toOpaque()
         let status = attractor_player_attach_layer(handle, layer)
         guard status == ATTRACTOR_PLAYER_OK.rawValue else {
             let message = errorMessage(handle)
@@ -126,9 +128,20 @@ final class AttractorPlayerHost {
         }
     }
 
+    /// Recompute the drawable size from the view's bounds and backing scale.
+    @discardableResult
+    func updateDrawableSize() -> (width: UInt32, height: UInt32, scale: CGFloat) {
+        let scale = view.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
+        let width = UInt32(max((view.bounds.width * scale).rounded(), 1))
+        let height = UInt32(max((view.bounds.height * scale).rounded(), 1))
+        metalLayer.contentsScale = scale
+        metalLayer.drawableSize = CGSize(width: Int(width), height: Int(height))
+        return (width, height, scale)
+    }
+
     /// Tell the player about a new drawable size or backing scale.
     private func resizeIfNeeded(_ player: OpaquePointer) {
-        let size = view.updateDrawableSize()
+        let size = updateDrawableSize()
         let scale = Float(size.scale)
         guard size.width != width || size.height != height || scale != overlayScale else {
             return

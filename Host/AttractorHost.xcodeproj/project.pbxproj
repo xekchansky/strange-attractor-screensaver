@@ -9,7 +9,6 @@
 /* Begin PBXBuildFile section */
 		2A1D51AB0E44EA9A044C42F8 /* ScreensaverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */; };
 		3421A8B957A65C6B704D1803 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE9A175D9DC1DBDDE5959D20 /* QuartzCore.framework */; };
-		63C9F2B73162400C1439C3DF /* MetalSurfaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E41B31E4D60EE0584046ECE /* MetalSurfaceView.swift */; };
 		8B7A3D545ABFE05591BEC7AB /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 24A14E0C288FF6BBB5840F32 /* CoreFoundation.framework */; };
 		ABCD13533F8CE50A43CFF538 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E839399C02FA6B33181C3DBB /* Metal.framework */; };
 		B16579CD4D76631A10CAD6D5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 72CA9C7819711C857CEE33A5 /* Foundation.framework */; };
@@ -24,7 +23,6 @@
 		34EE3FA5881EAF271A22750F /* AttractorBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AttractorBridge.h; sourceTree = "<group>"; };
 		4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreensaverView.swift; sourceTree = "<group>"; };
 		72CA9C7819711C857CEE33A5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
-		8E41B31E4D60EE0584046ECE /* MetalSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalSurfaceView.swift; sourceTree = "<group>"; };
 		CE9A175D9DC1DBDDE5959D20 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		E839399C02FA6B33181C3DBB /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
 		F035933C14295AA784F88B59 /* AttractorPlayerHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttractorPlayerHost.swift; sourceTree = "<group>"; };
@@ -59,7 +57,6 @@
 			children = (
 				34EE3FA5881EAF271A22750F /* AttractorBridge.h */,
 				F035933C14295AA784F88B59 /* AttractorPlayerHost.swift */,
-				8E41B31E4D60EE0584046ECE /* MetalSurfaceView.swift */,
 				4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */,
 			);
 			path = Sources;
@@ -170,7 +167,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				D19AF88C55BE679367D79D57 /* AttractorPlayerHost.swift in Sources */,
-				63C9F2B73162400C1439C3DF /* MetalSurfaceView.swift in Sources */,
 				2A1D51AB0E44EA9A044C42F8 /* ScreensaverView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

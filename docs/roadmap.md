@@ -9,8 +9,9 @@ overrides the colour mode and every simulation setting, each attractor
 coefficient is editable live, and the URL is shareable. What remains of item 1
 is the palette question. Item 3's first slice was delivered by **I23**
 (2026-12-20): the whole native model — attractor pool, colour mode, overlay —
-lives in the shared settings file, the Windows dialog edits it and the macOS
-host reads it; the macOS configure sheet and a Linux UI remain.
+lives in the shared settings file and the Windows dialog edits it; macOS is
+sandboxed away from the file, so its settings need `ScreenSaverDefaults`
+together with the configure sheet, and a Linux UI remains.
 
 ## 1. Web demo: colour-scheme picker — mode picker delivered by I22
 
@@ -75,13 +76,13 @@ the user choose:
   `dialog_model`).
 - Linux has no settings UI; the file is hand-edited (documented in
   `shells/linux/README.md`, recorded as an I10 deferred item).
-- The macOS host reads the file from
-  `~/Library/Application Support/StrangeAttractor/settings.json` — every
-  setting works without a UI — but it has no options sheet. A legacy
-  `ScreenSaverView` can provide a configure sheet; whether current macOS
-  System Settings still presents it for a third-party `.saver`, and what a
-  screen-saver extension may configure, still needs checking — this is the
-  main feasibility risk of the remaining work.
+- The macOS host cannot read the JSON file: `legacyScreenSaver` is a
+  sandboxed extension whose home is its container, so the file at
+  `~/Library/Application Support/StrangeAttractor/settings.json` is invisible
+  (recorded in `rust/STATUS.md`, 2026-12-21). The platform's storage for
+  legacy savers is `ScreenSaverDefaults`, which doubles as the storage behind
+  a configure sheet. Whether current macOS System Settings still presents a
+  configure sheet for a third-party `.saver` still needs checking.
 
 **Shape of what remains.** The macOS configure sheet (feasibility first, then
 a UI that renders the existing model), a Linux settings front-end if one is
@@ -102,8 +103,9 @@ Linux front-end.
 
 ## Suggested order
 
-1. The macOS configure-sheet feasibility check, then the sheet itself over
-   the existing settings model.
+1. macOS settings: move them to `ScreenSaverDefaults` (the sandbox-readable
+   store), check whether System Settings still presents a configure sheet,
+   then build the sheet over the existing settings model.
 2. A Linux settings front-end if the hand-edited file proves insufficient.
 3. Named colour palettes in `attractor-view`, if the visitor-facing colour
    choice is still wanted after the mode picker.

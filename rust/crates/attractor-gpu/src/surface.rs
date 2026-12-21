@@ -537,6 +537,13 @@ fn surface_configuration(
             .unwrap_or(wgpu::CompositeAlphaMode::Auto)
     };
     Ok(wgpu::SurfaceConfiguration {
+        // On macOS `COPY_SRC` keeps wgpu-hal from marking the layer
+        // framebuffer-only: a layer the host's compositor cannot read stays
+        // invisible in the screen saver engine. Other backends keep the
+        // plain render-target usage they support.
+        #[cfg(target_os = "macos")]
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+        #[cfg(not(target_os = "macos"))]
         usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
         format,
         color_space: wgpu::SurfaceColorSpace::Auto,

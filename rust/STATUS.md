@@ -1281,10 +1281,44 @@ plain `git checkout` of the tag is enough.
   is a no-op there; the pass starts the built `.saver` from System Settings
   with a pinned, overlay-off, age-mode file and confirms the pinned attractor
   in grayscale with no corner text (the overlay default is on, so its
-  absence proves the file was read). The macOS read path is expected to work
-  because `Application Support` is not TCC-protected and the `.saver` carries
-  no App Sandbox entitlement, and the fallback — passing the values from the
-  Swift host — is deferred until the check fails.
+  absence proves the file was read). The check failed: the `legacyScreenSaver`
+  host is a sandboxed extension and cannot see the real home directory — see
+  the presentation-fix entry below, which records the host fix and the
+  `ScreenSaverDefaults` follow-up.
   Deferred: the macOS configure sheet, a Linux settings UI, and named colour
   palettes (the "scheme" question now has the engine's four modes as its
   answer).
+- **macOS host presentation fix (2026-12-21)**: after I23's manual pass
+  failed with a black screen, two causes were found. The engine keeps stale
+  state across bundle installations: `killall ScreenSaverEngine
+  legacyScreenSaver` is required after reinstalling a `.saver`; without it
+  even the old SceneKit-era bundle renders black. The code cause is
+  `wgpu-hal` 30's macOS workaround for gfx-rs/wgpu#8309: `acquire_texture`
+  skips the frame when the layer's hosting window reports an occluded
+  state. The saver host's window reports `occlusionState = 8192` (the
+  visible bit is not set) while the compositor still shows the saver, and
+  the player treats a skipped drawable as success, so every draw returned
+  `OK` and no frame reached the screen. The lookup walks the layer chain and
+  asks the first layer delegate for its `window`; the host now uses a
+  `CAMetalLayer` subclass (`SurfaceLayer`) whose delegate
+  (`WindowlessDelegate`) answers `nil` for `window`, so the lookup finds no
+  window and the guard is skipped. The principal view's layer is the
+  surface (a `CAMetalLayer` inside a subview is not composited by this
+  host), and the macOS surface configuration adds `COPY_SRC` so wgpu-hal
+  keeps `framebufferOnly` off and the compositor can read the drawable.
+  Verified on the machine: the attractor and the overlay render in the
+  full-screen saver and in the settings preview tile at full resolution
+  (4×MSAA, 60 Hz). Evidence: a minimal raw-Metal probe renders green; the
+  same probe driven through the C ABI with wgpu stays black while `draw`
+  returns `OK`; a temporary diagnostic turned the skip into an error and
+  named `Occluded`; a layer-chain log showed the engine's window with
+  `occlusionState = 8192`.
+  The same pass settled the settings question: the sandboxed
+  `legacyScreenSaver` extension cannot read
+  `~/Library/Application Support/StrangeAttractor/settings.json` — its
+  `HOME` is the extension container, so the Rust loader opens the container
+  path (absent) and the saver runs with defaults (a random attractor, the
+  overlay on). File-based macOS settings are therefore deferred; the macOS
+  settings iteration should use `ScreenSaverDefaults` (the platform's
+  storage for legacy savers) together with the configure sheet, while
+  Windows and Linux keep the JSON file unchanged.

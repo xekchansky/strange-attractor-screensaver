@@ -1,14 +1,41 @@
 import AppKit
+import Metal
 import os
+import QuartzCore
 import ScreenSaver
+
+/// A `CAMetalLayer` that never reports a delegate.
+///
+/// wgpu-hal skips frame acquisition for a layer whose hosting window reports
+/// an occluded state (gfx-rs/wgpu#8309). The screen saver's window does report
+/// that state while the compositor still shows it, and the lookup walks
+/// `delegate` up the layer chain, so a layer without a delegate has no window
+/// to check. AppKit reassigns the delegate, so the getter always returns nil.
+final class SurfaceLayer: CAMetalLayer {
+    private let windowless = WindowlessDelegate()
+
+    override var delegate: (any CALayerDelegate)? {
+        get { windowless }
+        set {}
+    }
+}
+
+/// A layer delegate that reports no window.
+///
+/// The occlusion lookup asks the first delegate on the layer chain for its
+/// `window`; answering `nil` makes the lookup stop before it reaches the
+/// engine's window, whose occlusion state hides the saver's frames.
+final class WindowlessDelegate: NSObject, CALayerDelegate {
+    @objc var window: NSWindow? { nil }
+}
 
 /// The classic `.saver` view.
 ///
 /// The system instantiates this class (via `NSPrincipalClass`) and drives it
-/// through `startAnimation`/`stopAnimation`/`animateOneFrame`. The view itself
-/// owns no simulation: it hosts a `CAMetalLayer` and one Rust player, which
-/// integrates, orbits, draws the ribbon and paints the overlay. Lifecycle
-/// events map one-to-one onto the player's create/destroy calls.
+/// through `startAnimation`/`stopAnimation`/`animateOneFrame`. The view is its
+/// own Metal surface: its backing layer is the `CAMetalLayer` the Rust player
+/// presents into. That layer must belong to the principal view — the engine
+/// composites it, but not a `CAMetalLayer` inside a subview.
 @MainActor
 final class ScreensaverView: ScreenSaver.ScreenSaverView {
     /// Structured log, visible with:
@@ -17,8 +44,8 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
         subsystem: "io.github.xekchansky.AttractorSaver",
         category: "lifecycle"
     )
-    /// The layer-backed view the player draws into.
-    private var surfaceView: MetalSurfaceView?
+    /// The layer handed to the player as the presentation target.
+    private var metalLayer: CAMetalLayer?
     /// The running player; nil between `stopAnimation` and the next start.
     private var host: AttractorPlayerHost?
 
@@ -28,17 +55,26 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
         guard host == nil else { return }
         tearDown()
 
-        let surface = MetalSurfaceView(frame: bounds)
-        surface.autoresizingMask = [.width, .height]
-        addSubview(surface)
-        let host = AttractorPlayerHost(view: surface)
+        let layer = SurfaceLayer()
+        layer.device = MTLCreateSystemDefaultDevice()
+        layer.pixelFormat = .bgra8Unorm
+        // The engine's compositor reads the drawable from another process,
+        // which a framebuffer-only layer forbids.
+        layer.framebufferOnly = false
+        layer.isOpaque = true
+        layer.contentsScale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 1
+        wantsLayer = true
+        self.layer = layer
+        metalLayer = layer
+
+        let host = AttractorPlayerHost(view: self, layer: layer)
         // A host without a player is dropped: caching it would make every later
         // `startAnimation` a no-op and leave a blank surface for the session.
         guard host.start() else {
-            surface.removeFromSuperview()
+            self.layer = nil
+            metalLayer = nil
             return
         }
-        self.surfaceView = surface
         self.host = host
     }
 
@@ -63,13 +99,14 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
     override func animateOneFrame() {}
 
     override func draw(_ dirtyRect: NSRect) {
-        // The Metal surface fills `bounds`; nothing further to draw here.
+        // The Metal layer covers `bounds`; nothing further to draw here.
     }
 
     private func tearDown() {
         host?.stop()
         host = nil
-        surfaceView?.removeFromSuperview()
-        surfaceView = nil
+        metalLayer?.removeFromSuperlayer()
+        metalLayer = nil
+        layer = nil
     }
 }
