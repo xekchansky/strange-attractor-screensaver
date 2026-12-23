@@ -54,15 +54,24 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
     /// reloads the store first, so a cancelled edit is not shown as saved.
     override var configureSheet: NSWindow? {
         let store = SaverDefaults.store()
+        let settings = SaverSettings.load(from: store)
+        let catalogJSON = catalogJSON()
         if let configureSheetController {
-            configureSheetController.reload(settings: SaverSettings.load(from: store))
+            configureSheetController.reload(settings: settings, catalogJSON: catalogJSON)
             return configureSheetController.window
         }
-        let sheet = ConfigureSheet(settings: SaverSettings.load(from: store)) { settings in
+        let sheet = ConfigureSheet(settings: settings, catalogJSON: catalogJSON) { settings in
             settings.save(to: store)
         }
         configureSheetController = sheet
         return sheet.window
+    }
+
+    /// The runnable catalog as exported by the C ABI, or nil when it cannot
+    /// be built.
+    private func catalogJSON() -> String? {
+        guard let pointer = attractor_catalog_json() else { return nil }
+        return String(cString: pointer)
     }
 
     override func startAnimation() {
