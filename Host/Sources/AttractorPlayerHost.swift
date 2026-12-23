@@ -54,7 +54,7 @@ final class AttractorPlayerHost {
             overlay_scale: Float(size.scale),
             use_noop_backend: 0
         )
-        let settings = SaverSettings.load(from: SaverDefaults.store())
+        let settings = SaverDefaults.load()
         logger.info("""
             settings: pin=\(settings.pin ?? "random", privacy: .public) \
             pool=\(settings.pool.isEmpty ? "catalog" : settings.pool.joined(separator: ","), privacy: .public) \

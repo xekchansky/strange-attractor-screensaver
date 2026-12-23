@@ -15,6 +15,10 @@ final class SaverSettingsTests: XCTestCase {
         super.tearDown()
     }
 
+    func testAMissingStoreIsTheDefaultModel() {
+        XCTAssertEqual(SaverSettings.load(from: nil as UserDefaults?), .defaultModel)
+    }
+
     func testAnEmptyStoreIsTheDefaultModel() {
         XCTAssertEqual(SaverSettings.load(from: defaults), .defaultModel)
         XCTAssertEqual(SaverSettings.defaultModel.showOverlay, true)

@@ -27,6 +27,11 @@ struct SaverSettings: Equatable {
         SaverSettings(pin: nil, pool: [], colorMode: nil, showOverlay: true)
     }
 
+    /// Read the store when there is one; a missing store means the defaults.
+    static func load(from store: UserDefaults?) -> SaverSettings {
+        store.map { load(from: $0) } ?? .defaultModel
+    }
+
     /// Read the store, defaulting when it is absent.
     ///
     /// A value of the wrong type or an unknown colour mode makes the whole

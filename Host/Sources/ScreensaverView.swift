@@ -53,15 +53,14 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
     /// kept here: AppKit does not retain a control's target. A reused sheet
     /// reloads the store first, so a cancelled edit is not shown as saved.
     override var configureSheet: NSWindow? {
-        let store = SaverDefaults.store()
-        let settings = SaverSettings.load(from: store)
+        let settings = SaverDefaults.load()
         let catalogJSON = catalogJSON()
         if let configureSheetController {
             configureSheetController.reload(settings: settings, catalogJSON: catalogJSON)
             return configureSheetController.window
         }
-        let sheet = ConfigureSheet(settings: settings, catalogJSON: catalogJSON) { settings in
-            settings.save(to: store)
+        let sheet = ConfigureSheet(settings: settings, catalogJSON: catalogJSON) { updated in
+            SaverDefaults.save(updated)
         }
         configureSheetController = sheet
         return sheet.window
