@@ -113,19 +113,48 @@ state, so the randomizer and engine fixtures must be regenerated, and the
 catalog schema/validation, both settings UIs and the web `mode` key move with
 it.
 
+## 5. Android settings: pool, colour mode and overlay
+
+**Wish (2026-12-23).** Bring the live wallpaper to parity with the desktop
+shells: let the picker choose the random pool, the colour mode and the
+overlay, not just the pinned attractor.
+
+**Current state.** The picker Activity (`rust/shells/android`) lists the
+catalog through the JNI `catalog` call, stores the pin in `SharedPreferences`
+under `attractor`, and treats an empty or unknown id as "random each time".
+`attractor-ffi`'s `android_support::settings_from_id` builds the model from
+that one id, so the I23 fields (`attractors`, `color_mode`, `show_overlay`)
+never reach Android. A change applies when the wallpaper engine restarts.
+
+**Shape.** Store the three extra values under the same keys the JSON file
+uses; extend the picker with a pooled checklist (rules mirrored from
+`dialog_model`/`SheetModel`, with Kotlin tests), a colour-mode list and an
+overlay switch; widen the JNI `create` contract to carry the whole model —
+either a JSON string deserialised into `Settings` or explicit arguments,
+decided in the design. `tests/android_bridge.rs` keeps the Kotlin and Rust
+names in sync. Like the desktop shells, the settings take effect on the next
+engine start; pushing them into a running engine is a separate task.
+
+**Affected.** `rust/shells/android` (picker, preferences, strings),
+`attractor-ffi`'s Android bridge and `android_support`, `tests/android_bridge.rs`,
+`shells/android/README.md` and `rust/STATUS.md`; the manual emulator/phone
+checklist gates the iteration because CI only builds and lints the APK.
+
 ## Shared foundation — delivered by I22, now used by the native shells
 
 `attractor-core` now has `SimulationSettingsOverride` and `attractor-player`
 has `Player::apply_settings`, `apply_parameters`, `restart_orbit` and the
 `PlayerOptions::color_mode` override. The web panel exercises the live paths;
 the native shells apply the file's mode at construction and after every heal.
-The remaining native work is UI: the macOS configure sheet and an optional
+The remaining native work is UI: the Android picker (item 5) and an optional
 Linux front-end.
 
 ## Suggested order
 
-1. A Linux settings front-end if the hand-edited file proves insufficient.
-2. Named colour palettes in `attractor-view`, if the visitor-facing colour
+1. Android settings: pool, colour mode and overlay (item 5) — the last native
+   shell without parity.
+2. A Linux settings front-end if the hand-edited file proves insufficient.
+3. Named colour palettes in `attractor-view`, if the visitor-facing colour
    choice is still wanted after the mode picker.
 
 ## Open questions to settle per item
@@ -134,6 +163,9 @@ Linux front-end.
   palette/ramp system is wanted on top is item 1's remaining question.
 - Should web overrides live in the URL (shareable, long) or only in the
   session (short links, lost on reload)?
+- Android settings transport: one JSON string deserialised into `Settings`
+  (reuses the file's serde contract, one JNI argument) or explicit typed
+  arguments (longer signature). Decided in the item 5 design.
 - ~~Should the attractor pool filter random selection only, or also restrict
   a pinned attractor?~~ Settled by I23: the pool filters random draws and
   restarts; an explicit pin wins.
