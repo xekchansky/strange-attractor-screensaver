@@ -38,12 +38,6 @@ final class WindowlessDelegate: NSObject, CALayerDelegate {
 /// composites it, but not a `CAMetalLayer` inside a subview.
 @MainActor
 final class ScreensaverView: ScreenSaver.ScreenSaverView {
-    /// Structured log, visible with:
-    /// `log stream --level debug --predicate 'subsystem == "io.github.xekchansky.AttractorSaver"'`.
-    private let logger = Logger(
-        subsystem: "io.github.xekchansky.AttractorSaver",
-        category: "lifecycle"
-    )
     /// The layer handed to the player as the presentation target.
     private var metalLayer: CAMetalLayer?
     /// The running player; nil between `stopAnimation` and the next start.
@@ -55,13 +49,15 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
 
     /// Build the sheet on first access.
     ///
-    /// The system asks for it from the settings process, so the controller is
-    /// kept here: AppKit does not retain a control's target.
+    /// The system asks for it from the preview process, so the controller is
+    /// kept here: AppKit does not retain a control's target. A reused sheet
+    /// reloads the store first, so a cancelled edit is not shown as saved.
     override var configureSheet: NSWindow? {
+        let store = SaverDefaults.store()
         if let configureSheetController {
+            configureSheetController.reload(settings: SaverSettings.load(from: store))
             return configureSheetController.window
         }
-        let store = SaverDefaults.store()
         let sheet = ConfigureSheet(settings: SaverSettings.load(from: store)) { settings in
             settings.save(to: store)
         }

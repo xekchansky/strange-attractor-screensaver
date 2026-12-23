@@ -1,4 +1,5 @@
 import AppKit
+import os
 
 /// The configure window System Settings runs as a sheet.
 ///
@@ -10,9 +11,13 @@ import AppKit
 final class ConfigureSheet {
     static let windowSize = NSSize(width: 320, height: 120)
 
+    private let logger = Logger(
+        subsystem: "io.github.xekchansky.AttractorSaver",
+        category: "sheet"
+    )
     let window: NSWindow
     private let overlayButton: NSButton
-    private let settings: SaverSettings
+    private var settings: SaverSettings
     private let onSave: (SaverSettings) -> Void
 
     init(settings: SaverSettings, onSave: @escaping (SaverSettings) -> Void) {
@@ -51,9 +56,19 @@ final class ConfigureSheet {
         okButton.action = #selector(savePressed(_:))
     }
 
+    /// Repopulate the controls from the store before the sheet is shown again.
+    ///
+    /// The window is reused across presentations, so without this a cancelled
+    /// edit would still be on screen and look as if it had been saved.
+    func reload(settings newSettings: SaverSettings) {
+        settings = newSettings
+        overlayButton.state = newSettings.showOverlay ? .on : .off
+    }
+
     @objc private func savePressed(_ sender: Any?) {
         var updated = settings
         updated.showOverlay = overlayButton.state == .on
+        logger.info("sheet saved (overlay: \(updated.showOverlay, privacy: .public))")
         onSave(updated)
         dismiss()
     }
@@ -63,7 +78,15 @@ final class ConfigureSheet {
     }
 
     private func dismiss() {
-        NSApp.endSheet(window)
+        // A sheet begun with `beginSheet` must be ended by its parent, while
+        // the classic modal session must be ended through NSApp. Covering
+        // both keeps a later presentation from waiting on a session nobody
+        // closed.
+        if let parent = window.sheetParent {
+            parent.endSheet(window)
+        } else {
+            NSApp.endSheet(window)
+        }
         window.orderOut(nil)
     }
 }

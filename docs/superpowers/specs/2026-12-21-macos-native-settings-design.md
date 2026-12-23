@@ -269,6 +269,17 @@ const char *attractor_catalog_json(void);
     shared container, which needs an entitlement and signing changes the
     current packaging forbids) to the conversation. The storage path still
     ships either way, and `rust/STATUS.md` records the result.
+
+  **Checkpoint result (2026-12-23):** Options is present, the sheet opens in
+  System Settings, and a save reaches the running saver (`overlay=off` in the
+  full-screen process). One platform quirk surfaced: after a full-screen
+  saver run, System Settings keeps its remote preview window detached
+  (`NSServiceViewControllerWindow` with `main=false`), the framework attaches
+  the sheet to it, and nothing is shown until System Settings is reopened.
+  Presenting the sheet from the saver process (`NSApp.runModal`) was tried
+  and rejected — it blocks System Settings. The quirk is documented in
+  `rust/STATUS.md` and the README; the sheet works whenever the settings pane
+  has just been (re)opened.
 - Where `ScreenSaverDefaults` physically stores the domain inside the
   extension sandbox (the framework's per-user plist or the container). The
   manual pass records the path for the README troubleshooting section; the
