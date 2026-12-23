@@ -121,6 +121,7 @@ targets:
     platform: macOS
     sources:
       - path: Sources/SaverSettings.swift
+      - path: Sources/SheetModel.swift
       - path: Tests
     settings:
       base:
