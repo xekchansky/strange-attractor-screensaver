@@ -1,13 +1,15 @@
-//! The settings file every shell reads.
+//! The settings file Windows and Linux read.
 //!
-//! Windows keeps it under `%APPDATA%\StrangeAttractor\settings.json`, macOS
-//! under `~/Library/Application Support/StrangeAttractor/settings.json`, and
+//! Windows keeps it under `%APPDATA%\StrangeAttractor\settings.json`, and
 //! Linux follows the XDG base directory spec and keeps it under
 //! `$XDG_CONFIG_HOME/strange-attractor/settings.json` (usually
 //! `~/.config/strange-attractor/settings.json`). The file stores the pinned
 //! attractor, the random pool, the colour mode and the overlay toggle; it is
 //! plain JSON with unknown keys ignored and an absent key meaning the
 //! default, so a later build may add fields without breaking an older one.
+//! macOS has no file: its sandboxed saver extension cannot see the real home
+//! directory, so the host reads and writes `ScreenSaverDefaults` and passes
+//! this model through the C ABI.
 
 use std::error::Error;
 use std::fmt;
@@ -19,10 +21,10 @@ use attractor_core::{AttractorDescriptor, TraceColorMode};
 use serde::{Deserialize, Serialize};
 
 /// Directory under the platform's configuration root that holds the file.
-#[cfg(any(target_os = "windows", target_os = "macos"))]
+#[cfg(target_os = "windows")]
 pub const DIRECTORY_NAME: &str = "StrangeAttractor";
 /// Directory under the platform's configuration root that holds the file.
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+#[cfg(not(target_os = "windows"))]
 pub const DIRECTORY_NAME: &str = "strange-attractor";
 /// Name of the settings file inside [`DIRECTORY_NAME`].
 pub const FILE_NAME: &str = "settings.json";
@@ -90,23 +92,16 @@ impl Settings {
             let home = std::env::var_os("HOME").map(PathBuf::from);
             Self::config_root(xdg.as_deref(), home.as_deref())
         }
+        // macOS has no settings file: the sandboxed saver extension cannot
+        // see the real home directory, so the host reads ScreenSaverDefaults.
         #[cfg(target_os = "macos")]
         {
-            let home = std::env::var_os("HOME").map(PathBuf::from);
-            Self::apple_config_root(home.as_deref())
+            None
         }
         #[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "macos")))]
         {
             None
         }
-    }
-
-    /// The macOS configuration root: `~/Library/Application Support`.
-    ///
-    /// Splitting the environment lookup from the rule keeps it testable on
-    /// every development OS, like [`Settings::config_root`].
-    pub fn apple_config_root(home: Option<&Path>) -> Option<PathBuf> {
-        home.map(|home| home.join("Library").join("Application Support"))
     }
 
     /// Resolve the configuration root the way the XDG spec does.
@@ -373,21 +368,9 @@ mod tests {
         assert!(serde_json::from_str::<Settings>(r#"{"color_mode":"rainbow"}"#).is_err());
     }
 
+    #[cfg(target_os = "windows")]
     #[test]
-    fn the_macos_root_is_application_support() {
-        let root = Settings::apple_config_root(Some(Path::new("/Users/me")));
-        assert_eq!(
-            root,
-            Some(PathBuf::from("/Users/me/Library/Application Support"))
-        );
-        assert_eq!(Settings::apple_config_root(None), None);
-        let path = Settings::path_in(root.as_deref()).expect("the path is derived");
-        assert!(path.ends_with(Path::new(DIRECTORY_NAME).join(FILE_NAME)));
-    }
-
-    #[cfg(any(target_os = "windows", target_os = "macos"))]
-    #[test]
-    fn apple_and_windows_share_the_directory_name() {
+    fn windows_uses_the_shared_directory_name() {
         assert_eq!(DIRECTORY_NAME, "StrangeAttractor");
     }
 
@@ -434,6 +417,12 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(stale.resolve_pool(&catalog), catalog);
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_has_no_settings_file() {
+        assert!(Settings::environment_path().is_none());
     }
 
     #[test]
