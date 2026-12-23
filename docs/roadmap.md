@@ -91,6 +91,28 @@ palettes.
 
 **Affected.** A Linux settings front-end if one is added.
 
+## 4. Colour mode: "Attractor default" is really the sampled mode
+
+**Wish (raised after I24's manual pass).** "Attractor default" should mean a
+scheme fixed per attractor, and a random scheme should be a separate choice —
+ideally with its own pool — so a pinned attractor does not change colours on
+every launch.
+
+**Current state.** `randomizer::select_attractor` draws the colour mode
+uniformly from the four modes (`rust/crates/attractor-core/src/randomizer.rs:95`)
+on every selection; `data/attractors.json` carries no per-attractor mode.
+"Attractor default" therefore means "whatever this seed drew", which is why a
+pinned attractor still changes scheme from launch to launch. The settings
+`color_mode` override (I23) pins one mode for good.
+
+**Shape.** Either add a per-attractor `color_mode` to the catalog data (then
+"Attractor default" becomes deterministic and the randomizer stops drawing
+one), or rename the option and add an explicit "random mode" choice with a
+pool. Both change the seeded draw order: the mode is drawn before the initial
+state, so the randomizer and engine fixtures must be regenerated, and the
+catalog schema/validation, both settings UIs and the web `mode` key move with
+it.
+
 ## Shared foundation — delivered by I22, now used by the native shells
 
 `attractor-core` now has `SimulationSettingsOverride` and `attractor-player`
