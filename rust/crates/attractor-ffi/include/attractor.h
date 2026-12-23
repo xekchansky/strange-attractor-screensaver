@@ -46,6 +46,11 @@ typedef enum AttractorPlayerStatus {
     ATTRACTOR_PLAYER_INVALID_ARGUMENT = -1
 } AttractorPlayerStatus;
 
+/* The runnable catalog as process-lifetime NUL-terminated JSON:
+ * [{"id","name"}, …] in catalog order, or NULL when it cannot be built.
+ * The pointer stays valid for the process lifetime. */
+const char *attractor_catalog_json(void);
+
 /* Create a player with a random attractor from the bundled catalog.
  * Returns NULL when options is NULL, no GPU is available, or the catalog has
  * no runnable entry. */

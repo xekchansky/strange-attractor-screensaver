@@ -21,6 +21,7 @@ use std::error::Error;
 use std::ffi::{CString, c_char, c_void};
 use std::fmt;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use attractor_core::catalog::{self, CatalogError};
 use attractor_core::{RandomizerError, SplitMix64};
@@ -30,6 +31,8 @@ use attractor_shell::seed::time_seed;
 use attractor_shell::{SelectionError, Settings, selection};
 
 pub mod android_support;
+
+pub mod catalog_export;
 
 /// The JNI entry points the Android wallpaper calls.
 #[cfg(target_os = "android")]
@@ -62,6 +65,28 @@ pub struct AttractorPlayerOptions {
     pub overlay_scale: f32,
     /// Non-zero selects wgpu's `noop` backend, used by tests and CI only.
     pub use_noop_backend: u32,
+}
+
+/// The export built once for [`attractor_catalog_json`].
+static CATALOG_JSON: OnceLock<Option<CString>> = OnceLock::new();
+
+/// The runnable catalog as process-lifetime NUL-terminated JSON:
+/// `[{"id","name"}, …]` in catalog order, or null when it cannot be built.
+///
+/// The pointer stays valid for the process lifetime, so a host parses it once
+/// and does not free it.
+#[unsafe(no_mangle)]
+pub extern "C" fn attractor_catalog_json() -> *const c_char {
+    CATALOG_JSON
+        .get_or_init(|| match catalog_export::catalog_json() {
+            Ok(json) => CString::new(json).ok(),
+            Err(error) => {
+                log::warn!("cannot export the catalog: {error}");
+                None
+            }
+        })
+        .as_ref()
+        .map_or(std::ptr::null(), |json| json.as_ptr())
 }
 
 /// The opaque player handle.
@@ -592,5 +617,15 @@ mod tests {
         assert_eq!(load_settings(Some(&path)), Settings::default());
         std::fs::remove_dir_all(path.parent().expect("the path has a parent"))
             .expect("removes the directory");
+    }
+
+    #[test]
+    fn the_catalog_export_is_valid_json() {
+        let pointer = attractor_catalog_json();
+        assert!(!pointer.is_null());
+        let json = unsafe { std::ffi::CStr::from_ptr(pointer) }
+            .to_str()
+            .expect("the export is UTF-8");
+        assert!(serde_json::from_str::<serde_json::Value>(json).is_ok());
     }
 }

@@ -11,7 +11,10 @@ use std::fmt;
 
 use attractor_shell::seed::time_seed;
 use attractor_shell::{Settings, selection};
-use serde::{Deserialize, Serialize};
+
+use crate::catalog_export::{self, CatalogExportError};
+
+pub use crate::catalog_export::CatalogChoice;
 
 /// A failure while preparing the arguments for the Android bridge.
 #[derive(Debug)]
@@ -40,30 +43,16 @@ impl Error for BridgeError {
     }
 }
 
-/// One entry of the catalog the settings activity lists.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CatalogChoice<'a> {
-    /// Stable identifier the settings store.
-    pub id: &'a str,
-    /// Human-readable name.
-    pub name: &'a str,
-}
-
 /// The catalog the settings activity lists, as a JSON array of
 /// `{"id", "name"}` objects in catalog order.
 ///
 /// The list comes from the same validated catalog the player draws from, so
 /// the picker cannot offer an attractor the player would refuse.
 pub fn catalog_json() -> Result<String, BridgeError> {
-    let catalog = selection::validated_catalog().map_err(BridgeError::Catalog)?;
-    let choices: Vec<CatalogChoice<'_>> = catalog
-        .iter()
-        .map(|descriptor| CatalogChoice {
-            id: &descriptor.id,
-            name: &descriptor.name,
-        })
-        .collect();
-    serde_json::to_string(&choices).map_err(BridgeError::Encode)
+    catalog_export::catalog_json().map_err(|error| match error {
+        CatalogExportError::Catalog(error) => BridgeError::Catalog(error),
+        CatalogExportError::Encode(error) => BridgeError::Encode(error),
+    })
 }
 
 /// The settings a wallpaper asks for from the id the picker stored.
@@ -112,37 +101,6 @@ mod tests {
             settings_from_id(" lorenz ").attractor.as_deref(),
             Some("lorenz")
         );
-    }
-
-    #[test]
-    fn the_catalog_lists_every_runnable_attractor() {
-        let json = catalog_json().expect("the bundled catalog is runnable");
-        let choices: Vec<serde_json::Value> =
-            serde_json::from_str(&json).expect("the list is JSON");
-        // The catalog grows as attractors are added; the contract is that the
-        // picker lists every validated descriptor, not a fixed length.
-        let runnable = selection::validated_catalog().expect("the bundled catalog is runnable");
-        assert_eq!(choices.len(), runnable.len());
-        assert!(
-            choices
-                .iter()
-                .any(|choice| choice["id"] == "lorenz" && choice["name"] == "Lorenz"),
-            "the picker offers Lorenz with its display name"
-        );
-    }
-
-    #[test]
-    fn the_catalog_json_keeps_catalog_order() {
-        let json = catalog_json().expect("the bundled catalog is runnable");
-        let choices: Vec<CatalogChoice<'_>> =
-            serde_json::from_str(&json).expect("the list decodes back");
-        let catalog = selection::validated_catalog().expect("the bundled catalog is runnable");
-        let ids: Vec<&str> = choices.iter().map(|choice| choice.id).collect();
-        let expected: Vec<&str> = catalog
-            .iter()
-            .map(|descriptor| descriptor.id.as_str())
-            .collect();
-        assert_eq!(ids, expected);
     }
 
     #[test]
