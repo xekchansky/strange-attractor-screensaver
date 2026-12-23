@@ -10,13 +10,13 @@ file, and commit atomically.
 ## Current state
 
 - Branch: `main`
-- Last completed iteration: **I23 — native settings: schema, Windows dialog,
-  macOS file support** (2026-12-20)
-- Last completed change: **I23 — native settings** (2026-12-20)
+- Last completed iteration: **I24 — macOS native settings:
+  `ScreenSaverDefaults` and the configure sheet** (2026-12-23)
+- Last completed change: **I24 — macOS native settings** (2026-12-23)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9; the remaining unscheduled
-  product ideas (the macOS configure sheet, a Linux settings UI, colour
-  palettes, sessionStorage URL alternatives) are in `docs/roadmap.md`.
+  product ideas (a Linux settings UI, colour palettes, sessionStorage URL
+  alternatives) are in `docs/roadmap.md`.
 - Windows manual checklist: `crates/attractor-windows-saver/README.md`,
   scheduled with the reviewer after I8 (design §6).
 - Linux manual checklist: `shells/linux/README.md`, scheduled with the
@@ -62,6 +62,20 @@ cd .. && xcodebuild -project Host/AttractorHost.xcodeproj -scheme AttractorSaver
 `ARCHS=arm64` keeps the local check single-architecture. A universal Release
 build needs the `x86_64-apple-darwin` standard library in the Rust toolchain;
 the build phase fails with an actionable message when it is missing.
+
+The host's Foundation-only settings and sheet logic has its own XCTest
+target, which compiles without the FFI, Metal or the saver host:
+
+```bash
+cd Host && xcodegen generate
+xcodebuild test -project AttractorHost.xcodeproj -scheme AttractorHostTests \
+  -destination 'platform=macOS' -derivedDataPath "$TMPDIR/host-tests" ARCHS=arm64
+```
+
+The agent sandbox denies the test-manager service that `xcodebuild test`
+needs, so there the same bundle is built with `build-for-testing` and run
+with `xcrun xctest "$TMPDIR/host-tests/Build/Products/Debug/AttractorHostTests.xctest"`;
+the macOS CI job runs the real `xcodebuild test`.
 
 The Windows shell is cross-checked from the macOS host against the GNU
 target's standard library (`rustup target add x86_64-pc-windows-gnu`); both
@@ -212,6 +226,9 @@ and I11 add them back against `attractor-wasm` and the Android shell.
 - [x] I23 — native settings: schema, Windows dialog, macOS file support
   (done; 2026-12-20; manual: Windows dialog checklist and the macOS
   feasibility pass remain with the reviewer)
+- [x] I24 — macOS native settings: `ScreenSaverDefaults` and the configure
+  sheet (done; 2026-12-23; manual: checkpoint and the full sheet verified on
+  the machine; the detached-preview quirk is documented)
 
 ## Swift oracle
 
@@ -1322,3 +1339,48 @@ plain `git checkout` of the tag is enough.
   settings iteration should use `ScreenSaverDefaults` (the platform's
   storage for legacy savers) together with the configure sheet, while
   Windows and Linux keep the JSON file unchanged.
+- **I24 — macOS native settings (2026-12-23)**: the macOS saver now reads and
+  writes `ScreenSaverDefaults`, and System Settings edits the model through a
+  configure sheet behind **Options**. Design and plan:
+  `docs/superpowers/specs/2026-12-21-macos-native-settings-design.md` and
+  `docs/superpowers/plans/2026-12-21-macos-native-settings.md`.
+  The Swift host reads the domain (`SaverDefaults.store()` keyed by the
+  bundle id) into `SaverSettings`, whose keys are the JSON keys and whose
+  rules match the file loader: blank pin and pool ids are dropped, and a
+  wrong type or an unknown `color_mode` makes the whole store unreadable, so
+  the sheet only ever shows what the saver will run.
+  The C ABI gained `AttractorPlayerSettings` and
+  `attractor_player_create_with_settings` (a NULL settings pointer means the
+  plain defaults and consults no store) plus `attractor_catalog_json`, which
+  returns the validated catalog as process-lifetime JSON. The catalog export
+  moved from `android_support` to the platform-neutral `catalog_export`, and
+  the Android bridge delegates to it. `JSON` mapping is tolerant exactly like
+  the file: a bad mode or non-UTF-8 bytes fall back to the whole default
+  model.
+  `Settings::environment_path()` now returns `None` on macOS and
+  `apple_config_root` is gone; Windows and Linux keep the file unchanged.
+  The configure sheet (`ConfigureSheet.swift`, pure rules in `SheetModel`)
+  mirrors the Windows `dialog_model`: pin pop-up, pooled checklist with
+  Select all / Clear all, the four colour modes plus "Attractor default", the
+  overlay switch, and OK/Cancel. A reused sheet reloads the store before each
+  presentation, so Cancel is honest. `ScreensaverView` overrides
+  `hasConfigureSheet`/`configureSheet` and supplies the catalog through the
+  C export; the FFI's `create_with_settings` is what `AttractorPlayerHost`
+  calls.
+  The new `AttractorHostTests` XCTest target covers the settings mapping and
+  the sheet rules (12 tests) and runs in the macOS CI job; in the agent
+  sandbox `xcodebuild test` cannot reach testmanagerd, so the local gate is
+  `build-for-testing` plus `xcrun xctest`.
+  **Checkpoint and manual pass:** Options is present; the sheet opens; a save
+  reaches the saver (`overlay=off` appears in the full-screen process); pin,
+  pool, colour mode and overlay persist across launches; Cancel changes
+  nothing. **Known platform quirk:** after a full-screen saver run, System
+  Settings keeps its remote preview window detached
+  (`NSServiceViewControllerWindow`, `main=false`); the framework attaches the
+  sheet to it and nothing is shown until System Settings is reopened.
+  Presenting the sheet from the saver process (`NSApp.runModal`) was tried and
+  rejected because it blocks System Settings. The quirk is documented in both
+  READMEs; the saved settings are unaffected.
+  Deferred: a Linux settings UI, named colour palettes, and applying the
+  sheet's edits to an already running player (settings take effect on the
+  next start, like Windows and Android).

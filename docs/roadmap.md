@@ -7,11 +7,12 @@ or in what order it lands.
 Items 1 and 2 were delivered by **I22** (2026-12-13): the web panel now
 overrides the colour mode and every simulation setting, each attractor
 coefficient is editable live, and the URL is shareable. What remains of item 1
-is the palette question. Item 3's first slice was delivered by **I23**
-(2026-12-20): the whole native model — attractor pool, colour mode, overlay —
-lives in the shared settings file and the Windows dialog edits it; macOS is
-sandboxed away from the file, so its settings need `ScreenSaverDefaults`
-together with the configure sheet, and a Linux UI remains.
+is the palette question. Item 3 was delivered in two slices: **I23**
+(2026-12-20) put the whole native model — attractor pool, colour mode,
+overlay — into the shared settings file and the Windows dialog, and the
+macOS native settings iteration (2026-12-23) moved the macOS saver onto
+`ScreenSaverDefaults` with a configure sheet behind System Settings'
+**Options**. A Linux settings front-end remains.
 
 ## 1. Web demo: colour-scheme picker — mode picker delivered by I22
 
@@ -64,9 +65,9 @@ the user choose:
 - which colour schemes the saver may use;
 - whether the formula overlay is shown in the corner.
 
-**Current state (after I23).**
+**Current state (after I23 and the macOS native settings iteration).**
 
-- The shared `Settings` file stores the pin (`attractor`), the random pool
+- The shared `Settings` model stores the pin (`attractor`), the random pool
   (`attractors`), the colour mode (`color_mode`) and the overlay toggle
   (`show_overlay`); unknown keys are ignored and `serde(default)` keeps old
   files readable. The pool limits both the first draw and every
@@ -74,23 +75,21 @@ the user choose:
 - Windows has a settings dialog with all four controls
   (`attractor-windows-saver/src/windows/dialog.rs`, pure rules in
   `dialog_model`).
+- macOS stores the same four values in `ScreenSaverDefaults` and edits them
+  through the configure sheet behind System Settings' **Options**
+  (`Host/Sources/{SaverSettings,SheetModel,ConfigureSheet}.swift`); the
+  sandboxed extension cannot see a file in the real home directory, so the
+  macOS branch of the file path is gone. A macOS 26 quirk — the sheet shows
+  nothing after a full-screen run until System Settings is reopened — is
+  documented in the README and `rust/STATUS.md`.
 - Linux has no settings UI; the file is hand-edited (documented in
   `shells/linux/README.md`, recorded as an I10 deferred item).
-- The macOS host cannot read the JSON file: `legacyScreenSaver` is a
-  sandboxed extension whose home is its container, so the file at
-  `~/Library/Application Support/StrangeAttractor/settings.json` is invisible
-  (recorded in `rust/STATUS.md`, 2026-12-21). The platform's storage for
-  legacy savers is `ScreenSaverDefaults`, which doubles as the storage behind
-  a configure sheet. Whether current macOS System Settings still presents a
-  configure sheet for a third-party `.saver` still needs checking.
 
-**Shape of what remains.** The macOS configure sheet (feasibility first, then
-a UI that renders the existing model), a Linux settings front-end if one is
-wanted, and — for "which colour schemes" beyond the engine's four modes —
-item 1's named palettes.
+**Shape of what remains.** A Linux settings front-end if one is wanted, and —
+for "which colour schemes" beyond the engine's four modes — item 1's named
+palettes.
 
-**Affected.** `Host/Sources/ScreensaverView.swift` (or a new sheet file) for
-the configure sheet, and a Linux settings front-end if one is added.
+**Affected.** A Linux settings front-end if one is added.
 
 ## Shared foundation — delivered by I22, now used by the native shells
 
@@ -103,11 +102,8 @@ Linux front-end.
 
 ## Suggested order
 
-1. macOS settings: move them to `ScreenSaverDefaults` (the sandbox-readable
-   store), check whether System Settings still presents a configure sheet,
-   then build the sheet over the existing settings model.
-2. A Linux settings front-end if the hand-edited file proves insufficient.
-3. Named colour palettes in `attractor-view`, if the visitor-facing colour
+1. A Linux settings front-end if the hand-edited file proves insufficient.
+2. Named colour palettes in `attractor-view`, if the visitor-facing colour
    choice is still wanted after the mode picker.
 
 ## Open questions to settle per item
@@ -119,6 +115,8 @@ Linux front-end.
 - ~~Should the attractor pool filter random selection only, or also restrict
   a pinned attractor?~~ Settled by I23: the pool filters random draws and
   restarts; an explicit pin wins.
-- Does macOS still present a configure sheet for a third-party `.saver` on
-  macOS 13+, and is it available from System Settings? I23 proved the host
-  process can read the settings file; the sheet itself is still unverified.
+- ~~Does macOS still present a configure sheet for a third-party `.saver` on
+  macOS 13+, and is it available from System Settings?~~ Answered by the
+  macOS native settings iteration: System Settings shows **Options**, the
+  sheet opens, and its writes reach the saver. The detached-preview quirk is
+  recorded in the README and `rust/STATUS.md`.

@@ -82,6 +82,25 @@ cd Host && xcodegen generate
 cd .. && ./scripts/package_release.sh "$TMPDIR/dist"
 ```
 
+The host's Foundation-only settings and sheet logic has its own XCTest target;
+the macOS CI job runs it on every push:
+
+```bash
+cd Host && xcodegen generate
+xcodebuild test -project AttractorHost.xcodeproj -scheme AttractorHostTests \
+  -destination 'platform=macOS' -derivedDataPath "$TMPDIR/host-tests" ARCHS=arm64
+```
+
+`xcodebuild test` needs the test-manager service, which the agent sandbox
+denies; there, build the bundle and run it directly:
+
+```bash
+xcodebuild build-for-testing -project Host/AttractorHost.xcodeproj \
+  -scheme AttractorHostTests -destination 'platform=macOS' \
+  -derivedDataPath "$TMPDIR/host-tests" ARCHS=arm64
+xcrun xctest "$TMPDIR/host-tests/Build/Products/Debug/AttractorHostTests.xctest"
+```
+
 Capture (`--screenshot` / `--record`) and the screen savers themselves need a
 real GPU and a GUI session; they do not work over SSH or in a background
 launch context.

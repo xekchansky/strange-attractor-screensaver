@@ -52,6 +52,16 @@ jobs:
       - name: Build the universal .saver
         run: ARCHS="arm64 x86_64" ./scripts/package_release.sh "$RUNNER_TEMP/dist"
 
+      # The Foundation-only settings and sheet logic runs here; the saver
+      # itself still needs a GUI session for its visual pass.
+      - name: Run the host tests
+        run: |
+          cd Host
+          xcodegen generate
+          xcodebuild test -project AttractorHost.xcodeproj -scheme AttractorHostTests \
+            -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/host-tests" ARCHS="$(uname -m)"
+
   linux:
     name: Linux saver
     runs-on: ubuntu-latest

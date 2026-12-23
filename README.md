@@ -59,7 +59,9 @@ shasum -a 256 -c SHA256SUMS    # macOS
 3. Double-click `AttractorSaver.saver` — macOS opens it in **System Settings →
    Wallpaper → Screen Saver**. Alternatively, copy it to
    `~/Library/Screen Savers/`.
-4. Select **AttractorSaver** in the screen saver list.
+4. Select **AttractorSaver** in the screen saver list. Press **Options** to pin
+   one attractor (or keep the random draw), choose the pool of attractors, pick
+   the colour mode and turn the formula overlay off or on.
 
 macOS 26 additionally requires the bundle to carry a signature (ad-hoc is
 enough) — an unsigned `.saver` is killed by the host with
@@ -312,6 +314,11 @@ cd web && npm ci && npm test
 - **The macOS screen saver shows "Invalid Page" or a black preview.** A stale
   copy is usually still loaded by the host. Quit System Settings, remove the
   bundle, copy it again and reopen the settings pane.
+- **The macOS Options button does nothing after the saver has run.** macOS 26
+  leaves its remote preview window detached once the full-screen saver has
+  started and stopped, and the configure sheet is attached to that window.
+  Quit and reopen System Settings; Options works again. The saved settings are
+  not affected.
 - **The macOS download is blocked by Gatekeeper.** See the quarantine step in
   [macOS](#macos).
 - **Windows shows "Windows protected your PC".** The `.scr` is unsigned; use
