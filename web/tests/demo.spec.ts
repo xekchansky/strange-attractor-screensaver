@@ -204,6 +204,12 @@ test("the page exposes crawlable metadata and the SEO files", async ({ page }) =
   const sitemap = await page.request.get(`${origin}/sitemap.xml`);
   expect(sitemap.ok()).toBeTruthy();
   expect(await sitemap.text()).toContain("strange-attractor-screensaver");
+
+  // The search-engine verification files must be served verbatim from the
+  // site root; both are staged by the Pages workflow as well.
+  const yandex = await page.request.get(`${origin}/yandex_bd68d40f559785c0.html`);
+  expect(yandex.ok()).toBeTruthy();
+  expect(await yandex.text()).toContain("Verification: bd68d40f559785c0");
 });
 
 /** Set a range input through the DOM; Playwright's fill() rejects type=range. */
