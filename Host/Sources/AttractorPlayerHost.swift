@@ -54,7 +54,16 @@ final class AttractorPlayerHost {
             overlay_scale: Float(size.scale),
             use_noop_backend: 0
         )
-        guard let handle = attractor_player_create(&options) else {
+        let settings = SaverSettings.load(from: SaverDefaults.store())
+        logger.info("""
+            settings: pin=\(settings.pin ?? "random", privacy: .public) \
+            pool=\(settings.pool.isEmpty ? "catalog" : settings.pool.joined(separator: ","), privacy: .public) \
+            mode=\(settings.colorMode ?? "attractor", privacy: .public) \
+            overlay=\(settings.showOverlay ? "on" : "off", privacy: .public)
+            """)
+        guard let handle = withCSettings(settings, { pointer in
+            attractor_player_create_with_settings(&options, pointer)
+        }) else {
             logger.error("Cannot start the attractor player: no GPU or no catalog")
             return false
         }
@@ -172,5 +181,36 @@ final class AttractorPlayerHost {
             return "no error message"
         }
         return String(cString: message)
+    }
+
+    /// Run `body` with the model laid out as the C ABI expects.
+    ///
+    /// The strings are copied with `strdup` so their pointers stay valid for
+    /// the whole call; the pool array is borrowed only while `body` runs.
+    private func withCSettings<R>(
+        _ settings: SaverSettings,
+        _ body: (UnsafePointer<AttractorPlayerSettings>) -> R
+    ) -> R {
+        let pin = settings.pin.flatMap { strdup($0) }
+        let mode = settings.colorMode.flatMap { strdup($0) }
+        let pool = settings.pool.map { strdup($0) }
+        defer {
+            for pointer in pool + [pin, mode] {
+                if let pointer {
+                    free(pointer)
+                }
+            }
+        }
+        let poolPointers = pool.map { $0.map { UnsafePointer($0) } }
+        return poolPointers.withUnsafeBufferPointer { buffer in
+            let cSettings = AttractorPlayerSettings(
+                attractor: pin.map { UnsafePointer($0) },
+                pool: buffer.baseAddress,
+                pool_len: buffer.count,
+                color_mode: mode.map { UnsafePointer($0) },
+                show_overlay: settings.showOverlay ? 1 : 0
+            )
+            return withUnsafePointer(to: cSettings, body)
+        }
     }
 }

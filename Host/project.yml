@@ -114,6 +114,21 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks"
         COMBINE_HIDPI_IMAGES: "YES"
 
+  # The Foundation-only settings and sheet logic is compiled into a test
+  # bundle so it runs without a GPU, a saver host or the FFI.
+  AttractorHostTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Sources/SaverSettings.swift
+      - path: Tests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.xekchansky.AttractorHostTests
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_VERSION: "6.0"
+        MACOSX_DEPLOYMENT_TARGET: "13.0"
+
 schemes:
   AttractorSaver:
     build:
@@ -121,3 +136,10 @@ schemes:
         AttractorSaver: all
     run:
       config: Debug
+  AttractorHostTests:
+    build:
+      targets:
+        AttractorHostTests: all
+    test:
+      config: Debug
+      targets: [AttractorHostTests]

@@ -8,20 +8,28 @@
 
 /* Begin PBXBuildFile section */
 		2A1D51AB0E44EA9A044C42F8 /* ScreensaverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */; };
+		2BABCEDF4F44AEDDC1DD97A9 /* SaverDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F128F388C9FCA22F99A1EA /* SaverDefaults.swift */; };
 		3421A8B957A65C6B704D1803 /* QuartzCore.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CE9A175D9DC1DBDDE5959D20 /* QuartzCore.framework */; };
+		752092D1143ACF83C21E3365 /* SaverSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 246224C4CC8425D4DC91289C /* SaverSettings.swift */; };
 		8B7A3D545ABFE05591BEC7AB /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 24A14E0C288FF6BBB5840F32 /* CoreFoundation.framework */; };
 		ABCD13533F8CE50A43CFF538 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E839399C02FA6B33181C3DBB /* Metal.framework */; };
 		B16579CD4D76631A10CAD6D5 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 72CA9C7819711C857CEE33A5 /* Foundation.framework */; };
 		B4D66A09D78085E49585AA3A /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 0733F3C24A142200AC6B3147 /* CoreGraphics.framework */; };
+		B96FD7D29E4FA86A7BD73858 /* SaverSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 472BD0593F0B851EEE25CB2A /* SaverSettingsTests.swift */; };
 		D19AF88C55BE679367D79D57 /* AttractorPlayerHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = F035933C14295AA784F88B59 /* AttractorPlayerHost.swift */; };
+		FD189BBB04CA422E60965505 /* SaverSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 246224C4CC8425D4DC91289C /* SaverSettings.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		009E92B609D22D94EEA3D4B1 /* AttractorHostTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AttractorHostTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0733F3C24A142200AC6B3147 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		246224C4CC8425D4DC91289C /* SaverSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverSettings.swift; sourceTree = "<group>"; };
 		24A14E0C288FF6BBB5840F32 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		256901B098BC4243D8A97719 /* AttractorSaver.bundle */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AttractorSaver.bundle; sourceTree = BUILT_PRODUCTS_DIR; };
 		34EE3FA5881EAF271A22750F /* AttractorBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AttractorBridge.h; sourceTree = "<group>"; };
+		472BD0593F0B851EEE25CB2A /* SaverSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverSettingsTests.swift; sourceTree = "<group>"; };
 		4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreensaverView.swift; sourceTree = "<group>"; };
+		59F128F388C9FCA22F99A1EA /* SaverDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaverDefaults.swift; sourceTree = "<group>"; };
 		72CA9C7819711C857CEE33A5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		CE9A175D9DC1DBDDE5959D20 /* QuartzCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = QuartzCore.framework; path = System/Library/Frameworks/QuartzCore.framework; sourceTree = SDKROOT; };
 		E839399C02FA6B33181C3DBB /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
@@ -47,6 +55,7 @@
 		359EA0F5C87786C45D914755 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				009E92B609D22D94EEA3D4B1 /* AttractorHostTests.xctest */,
 				256901B098BC4243D8A97719 /* AttractorSaver.bundle */,
 			);
 			name = Products;
@@ -57,6 +66,8 @@
 			children = (
 				34EE3FA5881EAF271A22750F /* AttractorBridge.h */,
 				F035933C14295AA784F88B59 /* AttractorPlayerHost.swift */,
+				59F128F388C9FCA22F99A1EA /* SaverDefaults.swift */,
+				246224C4CC8425D4DC91289C /* SaverSettings.swift */,
 				4F1B0DC2480083A6C34F7496 /* ScreensaverView.swift */,
 			);
 			path = Sources;
@@ -66,9 +77,18 @@
 			isa = PBXGroup;
 			children = (
 				5E5A53459F7E6011A4C113BB /* Sources */,
+				B6F3A5137C661517B8505F95 /* Tests */,
 				C83BE1C7A43D2CFEC4AA8D60 /* Frameworks */,
 				359EA0F5C87786C45D914755 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		B6F3A5137C661517B8505F95 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				472BD0593F0B851EEE25CB2A /* SaverSettingsTests.swift */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 		C83BE1C7A43D2CFEC4AA8D60 /* Frameworks */ = {
@@ -105,6 +125,23 @@
 			productReference = 256901B098BC4243D8A97719 /* AttractorSaver.bundle */;
 			productType = "com.apple.product-type.bundle";
 		};
+		66991DD0A8EAA2FD0CB63001 /* AttractorHostTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6900A7EBCE62DF6D44C57B54 /* Build configuration list for PBXNativeTarget "AttractorHostTests" */;
+			buildPhases = (
+				3B1AD707CFB6156657CCDCFB /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AttractorHostTests;
+			packageProductDependencies = (
+			);
+			productName = AttractorHostTests;
+			productReference = 009E92B609D22D94EEA3D4B1 /* AttractorHostTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -135,6 +172,7 @@
 			projectRoot = "";
 			targets = (
 				4356118B014B9925F81AAEE7 /* AttractorSaver */,
+				66991DD0A8EAA2FD0CB63001 /* AttractorHostTests */,
 			);
 		};
 /* End PBXProject section */
@@ -162,11 +200,22 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		3B1AD707CFB6156657CCDCFB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FD189BBB04CA422E60965505 /* SaverSettings.swift in Sources */,
+				B96FD7D29E4FA86A7BD73858 /* SaverSettingsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		EDA44493B033D9BC0A1C341C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				D19AF88C55BE679367D79D57 /* AttractorPlayerHost.swift in Sources */,
+				2BABCEDF4F44AEDDC1DD97A9 /* SaverDefaults.swift in Sources */,
+				752092D1143ACF83C21E3365 /* SaverSettings.swift in Sources */,
 				2A1D51AB0E44EA9A044C42F8 /* ScreensaverView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -174,6 +223,24 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
+		0C4FCCD511E48D3D880B5FDE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.xekchansky.AttractorHostTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
 		70657D9EF666983E571FDFA7 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -195,6 +262,24 @@
 				WRAPPER_EXTENSION = saver;
 			};
 			name = Release;
+		};
+		923595E142EC6E1325F1BCCC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.xekchansky.AttractorHostTests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
 		};
 		B2BFF104B94152E160F5F9DE /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -345,6 +430,15 @@
 			buildConfigurations = (
 				B2BFF104B94152E160F5F9DE /* Debug */,
 				70657D9EF666983E571FDFA7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6900A7EBCE62DF6D44C57B54 /* Build configuration list for PBXNativeTarget "AttractorHostTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				923595E142EC6E1325F1BCCC /* Debug */,
+				0C4FCCD511E48D3D880B5FDE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
