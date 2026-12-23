@@ -18,13 +18,13 @@
 //! thread at a time. A destroyed player pointer must not be used again.
 
 use std::error::Error;
-use std::ffi::{CString, c_char, c_void};
+use std::ffi::{CStr, CString, c_char, c_void};
 use std::fmt;
 use std::path::Path;
 use std::sync::OnceLock;
 
 use attractor_core::catalog::{self, CatalogError};
-use attractor_core::{RandomizerError, SplitMix64};
+use attractor_core::{RandomizerError, SplitMix64, TraceColorMode};
 use attractor_gpu::{GpuContext, GpuError, SurfaceTarget};
 use attractor_player::{Player, PlayerError, PlayerOptions, RestartOutcome, TickEvent};
 use attractor_shell::seed::time_seed;
@@ -65,6 +65,93 @@ pub struct AttractorPlayerOptions {
     pub overlay_scale: f32,
     /// Non-zero selects wgpu's `noop` backend, used by tests and CI only.
     pub use_noop_backend: u32,
+}
+
+/// The native configuration for one player.
+///
+/// Every string is UTF-8 and NUL-terminated; a null pointer or an empty
+/// string means "not set". A string that is not UTF-8, or a colour mode that
+/// is not one of [`TraceColorMode::as_str`]'s names, makes the whole model
+/// fall back to the defaults, exactly like an unreadable settings file.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AttractorPlayerSettings {
+    /// Attractor id to pin; null or empty draws a random one.
+    pub attractor: *const c_char,
+    /// Ids the random draw may choose; null or zero length means the whole
+    /// catalog.
+    pub pool: *const *const c_char,
+    /// Number of entries in `pool`.
+    pub pool_len: usize,
+    /// Colour-mode name; null or empty keeps the attractor's own mode.
+    pub color_mode: *const c_char,
+    /// Non-zero draws the formula overlay.
+    pub show_overlay: u32,
+}
+
+/// Map the C settings structure onto the shared model.
+fn map_settings(settings: &AttractorPlayerSettings) -> Result<Settings, &'static str> {
+    fn read(pointer: *const c_char) -> Result<Option<String>, &'static str> {
+        if pointer.is_null() {
+            return Ok(None);
+        }
+        let text = unsafe { CStr::from_ptr(pointer) }
+            .to_str()
+            .map_err(|_| "a string is not UTF-8")?;
+        Ok(Some(text.to_owned()))
+    }
+
+    let pin = read(settings.attractor)?
+        .map(|text| text.trim().to_owned())
+        .filter(|text| !text.is_empty());
+    let color_mode = match read(settings.color_mode)? {
+        None => None,
+        Some(name) => {
+            let name = name.trim();
+            if name.is_empty() {
+                None
+            } else {
+                Some(TraceColorMode::from_name(name).ok_or("the colour mode is unknown")?)
+            }
+        }
+    };
+    let mut pool = Vec::new();
+    if settings.pool_len > 0 {
+        if settings.pool.is_null() {
+            return Err("the pool is null but its length is not zero");
+        }
+        for pointer in unsafe { std::slice::from_raw_parts(settings.pool, settings.pool_len) } {
+            if let Some(id) = read(*pointer)? {
+                pool.push(id);
+            }
+        }
+    }
+    Ok(Settings {
+        attractor: pin,
+        attractors: pool,
+        color_mode,
+        show_overlay: settings.show_overlay != 0,
+    })
+}
+
+/// Map the C settings structure onto the shared model, defaulting on any
+/// problem.
+///
+/// # Safety
+///
+/// `settings` and every pointer it carries must be null or valid for their
+/// documented use.
+unsafe fn settings_from_c(settings: *const AttractorPlayerSettings) -> Settings {
+    let Some(settings) = (unsafe { settings.as_ref() }) else {
+        return Settings::default();
+    };
+    match map_settings(settings) {
+        Ok(settings) => settings,
+        Err(reason) => {
+            log::warn!("the native settings are unreadable ({reason}); using the defaults");
+            Settings::default()
+        }
+    }
 }
 
 /// The export built once for [`attractor_catalog_json`].
@@ -110,7 +197,9 @@ impl AttractorPlayer {
     }
 }
 
-/// Create a player with a random attractor from the bundled catalog.
+/// Create a player from the bundled catalog and the platform's settings
+/// store: the settings file on Windows and Linux, the plain defaults on
+/// macOS, whose host passes [`attractor_player_create_with_settings`] instead.
 ///
 /// Returns null when the options are null, the GPU context cannot be created
 /// or the catalog has no runnable descriptor. Failures are logged through the
@@ -126,7 +215,40 @@ pub unsafe extern "C" fn attractor_player_create(
     let Some(options) = (unsafe { options.as_ref() }) else {
         return std::ptr::null_mut();
     };
-    match create_player(options) {
+    let settings = load_settings(Settings::environment_path().as_deref());
+    match create_player(options, &settings) {
+        Ok(player) => Box::into_raw(Box::new(player)),
+        Err(error) => {
+            log::error!("cannot create the attractor player: {error}");
+            std::ptr::null_mut()
+        }
+    }
+}
+
+/// Create a player from an explicit native settings model.
+///
+/// A null `settings` means the plain defaults and consults no store, so the
+/// player is fully determined by its arguments. This is the entry point the
+/// macOS host uses with the values it read from `ScreenSaverDefaults`.
+///
+/// Returns null under the same conditions as
+/// [`attractor_player_create`].
+///
+/// # Safety
+///
+/// `options` must point to a readable [`AttractorPlayerOptions`]; `settings`
+/// must be null or point to a readable [`AttractorPlayerSettings`] whose
+/// pointers are valid.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn attractor_player_create_with_settings(
+    options: *const AttractorPlayerOptions,
+    settings: *const AttractorPlayerSettings,
+) -> *mut AttractorPlayer {
+    let Some(options) = (unsafe { options.as_ref() }) else {
+        return std::ptr::null_mut();
+    };
+    let settings = unsafe { settings_from_c(settings) };
+    match create_player(options, &settings) {
         Ok(player) => Box::into_raw(Box::new(player)),
         Err(error) => {
             log::error!("cannot create the attractor player: {error}");
@@ -509,7 +631,10 @@ fn load_settings(path: Option<&Path>) -> Settings {
     }
 }
 
-fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, CreateError> {
+fn create_player(
+    options: &AttractorPlayerOptions,
+    settings: &Settings,
+) -> Result<AttractorPlayer, CreateError> {
     let context = if options.use_noop_backend != 0 {
         GpuContext::new_noop()?
     } else {
@@ -535,9 +660,8 @@ fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, Cr
     } else {
         options.seed
     };
-    let settings = load_settings(Settings::environment_path().as_deref());
     let mut rng = SplitMix64::new(seed);
-    let selection = selection::choose(&settings, &descriptors, &mut rng)?;
+    let selection = selection::choose(settings, &descriptors, &mut rng)?;
     let restart_catalog = settings.resolve_pool(&descriptors);
 
     let player = Player::new(
@@ -566,6 +690,7 @@ fn create_player(options: &AttractorPlayerOptions) -> Result<AttractorPlayer, Cr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::CStr;
     use std::path::PathBuf;
 
     fn temporary_path() -> PathBuf {
@@ -617,6 +742,64 @@ mod tests {
         assert_eq!(load_settings(Some(&path)), Settings::default());
         std::fs::remove_dir_all(path.parent().expect("the path has a parent"))
             .expect("removes the directory");
+    }
+
+    fn c_settings(
+        pin: Option<&CStr>,
+        pool: &[&CStr],
+        mode: Option<&CStr>,
+        overlay: bool,
+    ) -> (AttractorPlayerSettings, Vec<*const c_char>) {
+        let pool_pointers: Vec<*const c_char> = pool.iter().map(|id| id.as_ptr()).collect();
+        let settings = AttractorPlayerSettings {
+            attractor: pin.map_or(std::ptr::null(), CStr::as_ptr),
+            pool: pool_pointers.as_ptr(),
+            pool_len: pool_pointers.len(),
+            color_mode: mode.map_or(std::ptr::null(), CStr::as_ptr),
+            show_overlay: u32::from(overlay),
+        };
+        (settings, pool_pointers)
+    }
+
+    #[test]
+    fn a_null_settings_pointer_is_the_default_model() {
+        assert_eq!(
+            unsafe { settings_from_c(std::ptr::null()) },
+            Settings::default()
+        );
+    }
+
+    #[test]
+    fn the_c_struct_maps_to_the_settings_model() {
+        let pin = c"lorenz";
+        let pool = [c"lorenz", c" hadley "];
+        let mode = c"age";
+        let (settings, _keep) = c_settings(Some(pin), &pool, Some(mode), false);
+        let mapped = unsafe { settings_from_c(&settings) };
+        assert_eq!(mapped.attractor.as_deref(), Some("lorenz"));
+        assert_eq!(mapped.attractors, ["lorenz", " hadley "]);
+        assert_eq!(mapped.color_mode, Some(attractor_core::TraceColorMode::Age));
+        assert!(!mapped.show_overlay);
+    }
+
+    #[test]
+    fn a_blank_pin_is_no_pin() {
+        let (settings, _keep) = c_settings(Some(c"   "), &[], None, true);
+        assert_eq!(unsafe { settings_from_c(&settings) }.attractor, None);
+    }
+
+    #[test]
+    fn an_unknown_colour_mode_makes_the_whole_store_unreadable() {
+        let (settings, _keep) = c_settings(Some(c"lorenz"), &[], Some(c"rainbow"), true);
+        assert_eq!(unsafe { settings_from_c(&settings) }, Settings::default());
+    }
+
+    #[test]
+    fn a_non_utf8_string_falls_back_to_defaults() {
+        let bytes = [0xFFu8, 0x00];
+        let bad = unsafe { CStr::from_bytes_with_nul_unchecked(&bytes) };
+        let (settings, _keep) = c_settings(Some(bad), &[], None, true);
+        assert_eq!(unsafe { settings_from_c(&settings) }, Settings::default());
     }
 
     #[test]

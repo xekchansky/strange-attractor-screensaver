@@ -36,6 +36,23 @@ typedef struct AttractorPlayerOptions {
     uint32_t use_noop_backend;
 } AttractorPlayerOptions;
 
+/* The native configuration for one player. Every string is UTF-8 and
+ * NUL-terminated; NULL or "" means "not set". A non-UTF-8 string or an
+ * unknown colour mode makes the whole model fall back to the defaults. */
+typedef struct AttractorPlayerSettings {
+    /* Attractor id to pin; NULL or "" draws a random one. */
+    const char *attractor;
+    /* Ids the random draw may choose; NULL or pool_len 0 means the whole
+     * catalog. */
+    const char *const *pool;
+    size_t pool_len;
+    /* Colour-mode name ("trail", "age", "depth", "spatial"); NULL or ""
+     * keeps the attractor's own mode. */
+    const char *color_mode;
+    /* Non-zero draws the formula overlay. */
+    uint32_t show_overlay;
+} AttractorPlayerSettings;
+
 /* Status codes returned by the int32_t entry points. */
 typedef enum AttractorPlayerStatus {
     ATTRACTOR_PLAYER_OK = 0,
@@ -55,6 +72,12 @@ const char *attractor_catalog_json(void);
  * Returns NULL when options is NULL, no GPU is available, or the catalog has
  * no runnable entry. */
 AttractorPlayer *attractor_player_create(const AttractorPlayerOptions *options);
+
+/* Create a player from an explicit native settings model. A NULL settings
+ * pointer means the plain defaults and consults no store. */
+AttractorPlayer *attractor_player_create_with_settings(
+    const AttractorPlayerOptions *options,
+    const AttractorPlayerSettings *settings);
 
 /* Destroy a player and release its GPU resources. Accepts NULL. */
 void attractor_player_destroy(AttractorPlayer *player);

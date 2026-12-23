@@ -6,10 +6,11 @@ use std::ptr;
 use attractor_ffi::{
     ATTRACTOR_PLAYER_ERROR, ATTRACTOR_PLAYER_INVALID_ARGUMENT, ATTRACTOR_PLAYER_OK,
     ATTRACTOR_PLAYER_RESTART_DEFERRED, ATTRACTOR_PLAYER_RESTARTED, AttractorPlayerOptions,
-    attractor_player_attach_layer, attractor_player_create, attractor_player_destroy,
-    attractor_player_draw, attractor_player_height, attractor_player_last_error,
-    attractor_player_render, attractor_player_resize, attractor_player_restart,
-    attractor_player_tick, attractor_player_width,
+    AttractorPlayerSettings, attractor_player_attach_layer, attractor_player_create,
+    attractor_player_create_with_settings, attractor_player_destroy, attractor_player_draw,
+    attractor_player_height, attractor_player_last_error, attractor_player_render,
+    attractor_player_resize, attractor_player_restart, attractor_player_tick,
+    attractor_player_width,
 };
 use attractor_gpu::lit_pixels;
 
@@ -53,6 +54,32 @@ fn the_noop_player_ticks_resizes_restarts_and_renders() {
         unsafe { attractor_player_render(player, pixels.as_mut_ptr(), pixels.len()) },
         ATTRACTOR_PLAYER_OK
     );
+    unsafe { attractor_player_destroy(player) };
+}
+
+#[test]
+fn the_settings_entry_point_creates_a_pinned_player() {
+    let options = options(true);
+    let pin = c"lorenz";
+    let pool: [*const std::ffi::c_char; 1] = [pin.as_ptr()];
+    let settings = AttractorPlayerSettings {
+        attractor: pin.as_ptr(),
+        pool: pool.as_ptr(),
+        pool_len: pool.len(),
+        color_mode: ptr::null(),
+        show_overlay: 1,
+    };
+    let player = unsafe { attractor_player_create_with_settings(&options, &settings) };
+    assert!(
+        !player.is_null(),
+        "the settings entry point must create a player"
+    );
+    assert_eq!(unsafe { attractor_player_width(player) }, 64);
+    assert_eq!(unsafe { attractor_player_height(player) }, 48);
+    unsafe { attractor_player_destroy(player) };
+
+    let player = unsafe { attractor_player_create_with_settings(&options, ptr::null()) };
+    assert!(!player.is_null(), "null settings mean the defaults");
     unsafe { attractor_player_destroy(player) };
 }
 
