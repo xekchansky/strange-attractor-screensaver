@@ -48,6 +48,26 @@ final class ScreensaverView: ScreenSaver.ScreenSaverView {
     private var metalLayer: CAMetalLayer?
     /// The running player; nil between `stopAnimation` and the next start.
     private var host: AttractorPlayerHost?
+    /// The sheet controller; its window is what the system presents.
+    private var configureSheetController: ConfigureSheet?
+
+    override var hasConfigureSheet: Bool { true }
+
+    /// Build the sheet on first access.
+    ///
+    /// The system asks for it from the settings process, so the controller is
+    /// kept here: AppKit does not retain a control's target.
+    override var configureSheet: NSWindow? {
+        if let configureSheetController {
+            return configureSheetController.window
+        }
+        let store = SaverDefaults.store()
+        let sheet = ConfigureSheet(settings: SaverSettings.load(from: store)) { settings in
+            settings.save(to: store)
+        }
+        configureSheetController = sheet
+        return sheet.window
+    }
 
     override func startAnimation() {
         super.startAnimation()
