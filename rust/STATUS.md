@@ -12,7 +12,8 @@ file, and commit atomically.
 - Branch: `main`
 - Last completed iteration: **I24 — macOS native settings:
   `ScreenSaverDefaults` and the configure sheet** (2026-12-23)
-- Last completed change: **I24 — macOS native settings** (2026-12-23)
+- Last completed change: **Android settings — pin, pool, colour mode and
+  overlay in the picker** (2026-12-24)
 - Next iteration: none — the plan is complete. Open follow-ups are listed in
   the per-iteration notes below and in design §9; the remaining unscheduled
   product ideas (a Linux settings UI, colour palettes, sessionStorage URL
@@ -1384,3 +1385,41 @@ plain `git checkout` of the tag is enough.
   Deferred: a Linux settings UI, named colour palettes, and applying the
   sheet's edits to an already running player (settings take effect on the
   next start, like Windows and Android).
+- **Android settings (2026-12-24)**: the live wallpaper now applies the pin,
+  the random pool, the colour mode and the overlay, the last native shell
+  without parity. Design and plan:
+  `docs/superpowers/specs/2026-12-24-android-settings-design.md` and
+  `docs/superpowers/plans/2026-12-24-android-settings.md`.
+  The picker stores the four values in `SharedPreferences` under the JSON key
+  names (`attractor`, `attractors` as a `StringSet`, `color_mode`,
+  `show_overlay`), removing the keys that hold defaults, so an empty store
+  means the file's `{}`. The rules and the storage mapping live in pure Kotlin
+  (`SettingsModel.kt`): checks follow the pool through the same resolution
+  semantics as `dialog_model`/`SheetModel` (empty, stale or absent pool checks
+  every row; nothing or everything checked saves no pool; catalog order),
+  and `fromStorage`/`toStorage` keep the type tolerance on the host, covered
+  by 15 JUnit tests plus `junit:junit:4.13.2` as a test-only dependency; the
+  CI `android` job now runs `testDebugUnitTest assembleDebug lint`.
+  The picker gains the inline pool checklist with Select all / Clear all, the
+  colour-mode spinner with the desktop labels and the overlay switch; labels
+  are the ones the Windows dialog and macOS sheet use.
+  The JNI `create` carries the pin, the pool as `String[]`, the colour-mode
+  name and the overlay flag; `settings_from_fields` maps them into the shared
+  `Settings`, keeping a trimmed pin, the pool as written and the overlay, and
+  turning a blank mode into "the attractor's own". **Ruling:** an unknown mode
+  name drops only the mode with one warning — Android preferences are written
+  field by field, so a stale mode must not discard the user's pin and pool,
+  unlike the file loader's whole-model rule. The restart catalog is now
+  `settings.resolve_pool(&catalog)`, closing the I23 parity gap where Android
+  passed the whole catalog. `tests/android_bridge.rs` keeps its six-entry
+  check and pins the widened `create` contract on both sides.
+  **Ruling:** an unavailable catalog disables Save (Set as wallpaper skips the
+  save), mirroring the macOS sheet, so the picker never writes a model it
+  cannot display. **Ruling:** a wrong-typed stored value degrades only its own
+  field, so a hand-edited prefs file can neither crash the picker nor the
+  render thread. Verified with `cargo fmt --check`, `cargo test -p
+  attractor-ffi`, the Android-target clippy, and the workspace gate; the
+  Kotlin JUnit run and `assembleDebug lint` cannot execute in the agent
+  sandbox (no Gradle distribution or cache, `services.gradle.org` blocked, no
+  Android SDK, JDK 27 instead of 17), so the CI `android` job is their gate.
+  The emulator/phone pass stays on the README checklist with the reviewer.
