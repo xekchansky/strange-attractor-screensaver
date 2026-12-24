@@ -17,7 +17,12 @@ renderer and no raw EGL code in this shell.
 
 The JNI names are spelled out in `rust/crates/attractor-ffi/src/android.rs`;
 `cargo test -p attractor-ffi` compares the two sides and fails on a typo, which
-would otherwise surface only as an `UnsatisfiedLinkError` on a device.
+would otherwise surface only as an `UnsatisfiedLinkError` on a device. It also
+pins the widened `create` contract: besides the surface, size and seed,
+`create` carries the pin, the random pool as a string array, the colour-mode
+name and the overlay flag. `settings_from_fields` maps them into the shared
+`Settings`; an unknown mode name is logged and ignored, so it drops only the
+mode and keeps the other choices.
 
 ## Build
 

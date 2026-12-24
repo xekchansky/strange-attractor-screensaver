@@ -9,6 +9,7 @@
 use std::error::Error;
 use std::fmt;
 
+use attractor_core::TraceColorMode;
 use attractor_shell::seed::time_seed;
 use attractor_shell::{Settings, selection};
 
@@ -55,16 +56,38 @@ pub fn catalog_json() -> Result<String, BridgeError> {
     })
 }
 
-/// The settings a wallpaper asks for from the id the picker stored.
+/// The settings a wallpaper asks for, from the fields the picker stored.
 ///
-/// An empty or blank id is the "random each time" choice, which the settings
-/// type represents as no pin; an unknown id is handled the same way when the
-/// selection is built.
-pub fn settings_from_id(id: &str) -> Settings {
-    let id = id.trim();
+/// A blank pin is the "random each time" choice; an unknown pin is handled
+/// the same way when the selection is built. Pool ids pass through as
+/// written — the shared resolver trims, deduplicates and orders them in
+/// catalog order. A blank colour mode keeps the mode sampled with the
+/// selection; an unknown name drops only the mode with one warning, because
+/// Android preferences are written field by field, so a stale mode must not
+/// discard the user's pin and pool (the file loader's whole-model rule does
+/// not apply here).
+pub fn settings_from_fields(
+    pin: &str,
+    pool: &[String],
+    color_mode: &str,
+    show_overlay: bool,
+) -> Settings {
+    let pin = pin.trim();
+    let mode = color_mode.trim();
+    let color_mode = if mode.is_empty() {
+        None
+    } else {
+        let parsed = TraceColorMode::from_name(mode);
+        if parsed.is_none() {
+            log::warn!("ignoring unknown Android colour mode '{mode}'");
+        }
+        parsed
+    };
     Settings {
-        attractor: (!id.is_empty()).then(|| id.to_owned()),
-        ..Settings::default()
+        attractor: (!pin.is_empty()).then(|| pin.to_owned()),
+        attractors: pool.to_vec(),
+        color_mode,
+        show_overlay,
     }
 }
 
@@ -87,20 +110,62 @@ pub fn resolve_seed(seed: i64) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    use attractor_core::{SplitMix64, TraceColorMode};
+
     use super::*;
 
     #[test]
-    fn a_blank_id_means_random() {
-        assert_eq!(settings_from_id(""), Settings::default());
-        assert_eq!(settings_from_id("   "), Settings::default());
+    fn a_blank_pin_means_random() {
+        let settings = settings_from_fields("  ", &[], "", true);
+        assert_eq!(settings.attractor, None);
+        assert!(settings.attractors.is_empty());
+        assert_eq!(settings.color_mode, None);
+        assert!(settings.show_overlay);
     }
 
     #[test]
-    fn an_id_is_trimmed_into_the_pin() {
+    fn a_pin_is_trimmed_and_kept() {
         assert_eq!(
-            settings_from_id(" lorenz ").attractor.as_deref(),
+            settings_from_fields(" lorenz ", &[], "", true)
+                .attractor
+                .as_deref(),
             Some("lorenz")
         );
+    }
+
+    #[test]
+    fn the_pool_passes_through_as_written() {
+        let settings =
+            settings_from_fields("", &[" lorenz ".to_owned(), "aizawa".to_owned()], "", false);
+        assert_eq!(settings.attractors, [" lorenz ", "aizawa"]);
+        assert!(!settings.show_overlay);
+    }
+
+    #[test]
+    fn a_known_colour_mode_is_parsed() {
+        assert_eq!(
+            settings_from_fields("", &[], "age", true).color_mode,
+            Some(TraceColorMode::Age)
+        );
+    }
+
+    #[test]
+    fn an_unknown_colour_mode_falls_back_to_sampled_and_keeps_the_rest() {
+        let settings = settings_from_fields("lorenz", &["lorenz".to_owned()], "rainbow", false);
+        assert_eq!(settings.attractor.as_deref(), Some("lorenz"));
+        assert_eq!(settings.attractors, ["lorenz"]);
+        assert_eq!(settings.color_mode, None);
+        assert!(!settings.show_overlay);
+    }
+
+    #[test]
+    fn a_pin_outside_the_pool_still_wins() {
+        let catalog = selection::validated_catalog().expect("the bundled catalog validates");
+        let settings = settings_from_fields("hadley", &["lorenz".to_owned()], "", true);
+        let mut rng = SplitMix64::new(3);
+        let selection =
+            selection::choose(&settings, &catalog, &mut rng).expect("the selection is built");
+        assert_eq!(selection.descriptor.id, "hadley");
     }
 
     #[test]

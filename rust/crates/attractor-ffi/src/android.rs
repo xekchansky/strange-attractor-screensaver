@@ -17,12 +17,12 @@ use std::sync::Mutex;
 use attractor_core::SplitMix64;
 use attractor_gpu::{GpuContext, SAMPLE_COUNT, SurfaceTarget};
 use attractor_player::{Player, PlayerError, PlayerOptions, TickEvent};
-use attractor_shell::selection;
+use attractor_shell::{Settings, selection};
 use jni::JNIEnv;
-use jni::objects::{JObject, JString};
-use jni::sys::{jfloat, jint, jlong, jobject, jstring};
+use jni::objects::{JObject, JObjectArray, JString};
+use jni::sys::{jboolean, jfloat, jint, jlong, jobject, jstring};
 
-use crate::android_support::{self, seconds_from_nanos, settings_from_id};
+use crate::android_support::{self, seconds_from_nanos, settings_from_fields};
 use crate::{
     ATTRACTOR_PLAYER_ERROR, ATTRACTOR_PLAYER_INVALID_ARGUMENT, ATTRACTOR_PLAYER_OK,
     ATTRACTOR_PLAYER_RESTART_DEFERRED, ATTRACTOR_PLAYER_RESTARTED, ATTRACTOR_PLAYER_UNHEALTHY,
@@ -75,6 +75,36 @@ impl AndroidPlayer {
     }
 }
 
+/// Read a Java `String[]` into owned strings.
+///
+/// A null array is the empty pool, which the settings resolver reads as the
+/// whole catalog. An element that is not a Java string fails the create, so
+/// the picker error names the entry instead of the player running a pool it
+/// could not read.
+fn read_string_array(
+    env: &mut JNIEnv<'_>,
+    values: &JObjectArray<'_>,
+) -> Result<Vec<String>, String> {
+    if values.is_null() {
+        return Ok(Vec::new());
+    }
+    let length = env
+        .get_array_length(values)
+        .map_err(|error| format!("cannot read the pool length: {error}"))?;
+    let mut ids = Vec::with_capacity(length as usize);
+    for index in 0..length {
+        let element = env
+            .get_object_array_element(values, index)
+            .map_err(|error| format!("cannot read pool entry {index}: {error}"))?;
+        let element = JString::from(element);
+        let text = env
+            .get_string(&element)
+            .map_err(|error| format!("pool entry {index} is not a string: {error}"))?;
+        ids.push(String::from(text));
+    }
+    Ok(ids)
+}
+
 /// Build the player for a wallpaper surface.
 fn create_player(
     env: &JNIEnv<'_>,
@@ -82,7 +112,7 @@ fn create_player(
     width: jint,
     height: jint,
     seed: jlong,
-    attractor: &str,
+    settings: &Settings,
     overlay_scale: f32,
 ) -> Result<AndroidPlayer, String> {
     if width <= 0 || height <= 0 {
@@ -101,10 +131,12 @@ fn create_player(
     let (context, target) = unsafe { SurfaceTarget::create_android(window.0, width, height) }
         .map_err(|error| error.to_string())?;
     let catalog = selection::validated_catalog().map_err(|error| error.to_string())?;
-    let settings = settings_from_id(attractor);
+    // Restarts draw from the same pool as the first selection, so an attractor
+    // the user excluded never takes the screen.
+    let restart_catalog = settings.resolve_pool(&catalog);
     let mut rng = SplitMix64::new(android_support::resolve_seed(seed));
     let chosen =
-        selection::choose(&settings, &catalog, &mut rng).map_err(|error| error.to_string())?;
+        selection::choose(settings, &catalog, &mut rng).map_err(|error| error.to_string())?;
     // GLES cannot resolve multisampled targets on every driver, exactly like
     // the browser's WebGL2 path, so a GL-backed adapter renders single-sample.
     let sample_count = if context.supports_multisampling() {
@@ -116,10 +148,13 @@ fn create_player(
         width,
         height,
         overlay_scale,
+        show_overlay: settings.show_overlay,
+        color_mode: settings.color_mode,
         sample_count,
         ..PlayerOptions::default()
     };
-    let player = Player::new(chosen, catalog, options, rng).map_err(|error| error.to_string())?;
+    let player =
+        Player::new(chosen, restart_catalog, options, rng).map_err(|error| error.to_string())?;
     Ok(AndroidPlayer {
         target,
         player,
@@ -204,6 +239,9 @@ pub extern "system" fn Java_com_xekchansky_strangeattractor_NativeBridge_create(
     height: jint,
     seed: jlong,
     attractor: JString,
+    pool: JObjectArray,
+    color_mode: JString,
+    show_overlay: jboolean,
     overlay_scale: jfloat,
 ) -> jlong {
     let attractor = match env.get_string(&attractor) {
@@ -213,15 +251,22 @@ pub extern "system" fn Java_com_xekchansky_strangeattractor_NativeBridge_create(
             return 0;
         }
     };
-    match create_player(
-        &env,
-        surface,
-        width,
-        height,
-        seed,
-        &attractor,
-        overlay_scale,
-    ) {
+    let color_mode = match env.get_string(&color_mode) {
+        Ok(text) => String::from(text),
+        Err(error) => {
+            remember_create_error(&format!("cannot read the colour mode: {error}"));
+            return 0;
+        }
+    };
+    let pool = match read_string_array(&mut env, &pool) {
+        Ok(pool) => pool,
+        Err(error) => {
+            remember_create_error(&error);
+            return 0;
+        }
+    };
+    let settings = settings_from_fields(&attractor, &pool, &color_mode, show_overlay != 0);
+    match create_player(&env, surface, width, height, seed, &settings, overlay_scale) {
         Ok(player) => {
             if let Ok(mut slot) = CREATE_ERROR.lock() {
                 *slot = None;

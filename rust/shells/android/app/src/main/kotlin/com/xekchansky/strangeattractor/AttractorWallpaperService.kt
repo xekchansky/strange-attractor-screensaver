@@ -100,6 +100,9 @@ class AttractorWallpaperService : WallpaperService() {
                         height,
                         0L,
                         settings.pin ?: "",
+                        settings.pool.toTypedArray(),
+                        settings.colorMode ?: "",
+                        settings.showOverlay,
                         density,
                     )
                 if (handle == 0L) {

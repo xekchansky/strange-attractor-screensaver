@@ -34,8 +34,10 @@ object NativeBridge {
      * Create a player presenting into [surface]; zero means failure.
      *
      * A zero [seed] makes the native side invent one, so every wallpaper
-     * activation draws a new attractor. An empty [attractor] draws a random
-     * one; [overlayScale] is the display density.
+     * activation draws a new attractor. A blank [attractor] draws a random
+     * one; an empty [pool] means the whole catalog; a blank [colorMode] keeps
+     * the attractor's own mode; [showOverlay] draws the formula. [overlayScale]
+     * is the display density.
      */
     external fun create(
         surface: Surface,
@@ -43,6 +45,9 @@ object NativeBridge {
         height: Int,
         seed: Long,
         attractor: String,
+        pool: Array<String>,
+        colorMode: String,
+        showOverlay: Boolean,
         overlayScale: Float,
     ): Long
 

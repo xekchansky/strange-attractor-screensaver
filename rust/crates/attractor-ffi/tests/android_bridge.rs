@@ -39,6 +39,45 @@ fn rust_symbols() -> Vec<String> {
         .collect()
 }
 
+/// The text of the Kotlin `create` declaration, up to its return type.
+fn kotlin_create_signature() -> String {
+    let rest = &NATIVE_BRIDGE_KT[NATIVE_BRIDGE_KT
+        .find("external fun create(")
+        .expect("Kotlin declares create")..];
+    rest[..rest.find("): Long").expect("create returns Long")].to_owned()
+}
+
+/// The text of the Rust `create` declaration, up to its return type.
+fn rust_create_signature() -> String {
+    let rest = &ANDROID_RS[ANDROID_RS
+        .find("NativeBridge_create(")
+        .expect("Rust exports create")..];
+    rest[..rest.find("-> jlong").expect("create returns jlong")].to_owned()
+}
+
+#[test]
+fn the_create_contract_carries_the_settings_model() {
+    let kotlin = kotlin_create_signature();
+    for parameter in [
+        "pool: Array<String>",
+        "colorMode: String",
+        "showOverlay: Boolean",
+    ] {
+        assert!(
+            kotlin.contains(parameter),
+            "Kotlin create lacks `{parameter}`"
+        );
+    }
+    let rust = rust_create_signature();
+    for parameter in [
+        "pool: JObjectArray",
+        "color_mode: JString",
+        "show_overlay: jboolean",
+    ] {
+        assert!(rust.contains(parameter), "Rust create lacks `{parameter}`");
+    }
+}
+
 #[test]
 fn every_kotlin_external_is_exported_by_rust() {
     let externals = kotlin_externals();
