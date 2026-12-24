@@ -82,7 +82,7 @@ single page and a generic look that loses the project's identity.
   <article> Debayering — Python · Jupyter — RU text — EN text — links </article>
   <article> N-body problem — Python · Jupyter — RU text — EN text — links </article>
 </main>
-<footer> More repositories on GitHub → / Все репозитории на GitHub → </footer>
+<footer> More repositories on GitHub → </footer>
 ```
 
 Each card shows the Russian sentence first, then the English one, in a slightly
@@ -122,8 +122,10 @@ N-body problem — `Python · Jupyter`
 - Links: Source → `https://github.com/xekchansky/N-body-problem`,
   Example video → `https://user-images.githubusercontent.com/34571369/173067363-6adf3f9f-8a1c-401f-9184-993f419c501a.mp4`.
 
-Footer: `More repositories on GitHub →` and `Все репозитории на GitHub →`,
-both to `https://github.com/xekchansky?tab=repositories`.
+Footer: one link, `More repositories on GitHub →`, to
+`https://github.com/xekchansky?tab=repositories`. (A Russian twin below the
+English one was shipped first and removed the same day: the duplication read
+worse than the extra language helped.)
 
 ### Visual style
 
