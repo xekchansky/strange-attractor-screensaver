@@ -181,6 +181,6 @@ Linux front-end.
 showcase (`strange-attractor-screensaver`, `Debayering`, `N-body-problem`)
 with `robots.txt` and `sitemap.xml`, built from
 `docs/superpowers/specs/2026-12-24-homepage-design.md` and its plan. Yandex
-has verified the domain. The Google Search Console property waits for the
-owner's verification token, which is added as a file or meta tag at the
-pages repository root.
+has verified the domain. The Google Search Console verification file is also
+at the root (`google184269c46a2c3d11.html`, the token the demo already uses);
+the owner confirms the property in the console.
