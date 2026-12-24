@@ -174,3 +174,13 @@ Linux front-end.
   macOS native settings iteration: System Settings shows **Options**, the
   sheet opens, and its writes reach the saver. The detached-preview quirk is
   recorded in the README and `rust/STATUS.md`.
+
+## Account homepage — delivered (2026-12-24)
+
+`https://xekchansky.github.io/` now carries a bilingual three-project
+showcase (`strange-attractor-screensaver`, `Debayering`, `N-body-problem`)
+with `robots.txt` and `sitemap.xml`, built from
+`docs/superpowers/specs/2026-12-24-homepage-design.md` and its plan. Yandex
+has verified the domain. The Google Search Console property waits for the
+owner's verification token, which is added as a file or meta tag at the
+pages repository root.
