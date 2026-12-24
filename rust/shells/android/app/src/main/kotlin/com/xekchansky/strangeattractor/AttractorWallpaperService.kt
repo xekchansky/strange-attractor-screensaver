@@ -92,14 +92,14 @@ class AttractorWallpaperService : WallpaperService() {
                     height = resources.displayMetrics.heightPixels
                 }
                 val density = resources.displayMetrics.density
-                val attractor = Preferences.attractor(this@AttractorWallpaperService)
+                val settings = Preferences.load(this@AttractorWallpaperService)
                 handle =
                     NativeBridge.create(
                         surface,
                         width,
                         height,
                         0L,
-                        attractor,
+                        settings.pin ?: "",
                         density,
                     )
                 if (handle == 0L) {

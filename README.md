@@ -108,7 +108,8 @@ instead.
    this source when Android asks.
 2. Open **Settings → Display → Live wallpaper → Strange Attractor**. The picker
    inside the wallpaper preferences chooses the attractor (or *Random each
-   time*).
+   time*), the random pool, the colour mode and whether the formula overlay is
+   drawn.
 
 The published APK is signed with the **debug key**, because release signing
 needs a keystore that cannot live in the repository. It installs and runs, but
