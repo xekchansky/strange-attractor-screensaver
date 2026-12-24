@@ -125,7 +125,7 @@ cd shells/android
 rustup target add aarch64-linux-android x86_64-linux-android
 cargo install --locked cargo-ndk        # once; needs the NDK
 ./build-native.sh                       # jniLibs for the APK
-./gradlew assembleDebug lint
+./gradlew testDebugUnitTest assembleDebug lint
 ```
 
 The JNI names are compared with the Kotlin declarations on the host by

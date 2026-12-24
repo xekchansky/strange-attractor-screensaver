@@ -33,12 +33,21 @@ android {
     }
 
     // The Kotlin sources live in `src/main/kotlin`, the layout the rest of the
-    // repository uses.
+    // repository uses; the JVM unit tests follow the same layout.
     sourceSets.getByName("main") {
         java.srcDirs("src/main/kotlin")
+    }
+
+    sourceSets.getByName("test") {
+        java.srcDirs("src/test/kotlin")
     }
 
     lint {
         abortOnError = true
     }
+}
+
+dependencies {
+    // Test-only: the picker rules are pure Kotlin and run on the host JVM.
+    testImplementation("junit:junit:4.13.2")
 }

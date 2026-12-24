@@ -292,9 +292,9 @@ jobs:
         with:
           gradle-version: wrapper
 
-      - name: Build and lint the APK
+      - name: Test, build and lint the APK
         working-directory: rust/shells/android
-        run: ./gradlew assembleDebug lint
+        run: ./gradlew testDebugUnitTest assembleDebug lint
 
       - name: Upload the APK
         uses: actions/upload-artifact@v4

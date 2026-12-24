@@ -278,7 +278,7 @@ rustup target add aarch64-linux-android x86_64-linux-android
 cargo install --locked cargo-ndk
 export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018
 ./build-native.sh                       # jniLibs для APK
-./gradlew assembleDebug
+./gradlew testDebugUnitTest assembleDebug
 ```
 
 Ручной чек-лист для эмулятора и телефона —
